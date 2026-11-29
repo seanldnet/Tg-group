@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-function groupTypeLabel(type: TelegramGroup["chat_type"]) {
+function formatDate(value: string) {\n  const date = new Date(value)\n  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()\n}\n\nfunction groupTypeLabel(type: TelegramGroup["chat_type"]) {
   if (type === "supergroup") return "超级群组"
   if (type === "channel") return "频道"
   return "普通群组"
@@ -165,7 +165,7 @@ export default function GroupsPage() {
                         <TableCell className="font-mono text-xs">{group.telegram_chat_id}</TableCell>
                         <TableCell><Badge variant="outline">{groupTypeLabel(group.chat_type)}</Badge>{group.is_forum && <Badge className="ml-1" variant="secondary">话题</Badge>}</TableCell>
                         <TableCell className="font-mono text-xs">{group.bot_id.slice(0, 8)}…</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{new Date(group.last_seen_at).toLocaleString()}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{formatDate(group.last_seen_at)}</TableCell>
                         <TableCell><Badge variant={group.status === "active" ? "default" : "secondary"}>{groupStatusLabel(group.status)}</Badge></TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
