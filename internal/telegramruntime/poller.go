@@ -170,6 +170,7 @@ func (p *Poller) runBot(ctx context.Context,bot managedBot) {
 	for ctx.Err()==nil {
 		p.expireJoinVerificationChallenges(ctx,bot,token)
 		p.runDueBotSponsors(ctx,bot,token)
+		p.runDueBotTasks(ctx,bot,token)
 		batch,err:=p.getUpdates(ctx,token,offset)
 		if err!=nil {
 			if ctx.Err()!=nil{return}
