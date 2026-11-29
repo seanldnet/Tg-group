@@ -9,6 +9,12 @@ import { getGMPaySupportedAssets, listAdminPaymentChannels, listAdminRechargeOrd
 
 const initial = { name: "EPUSDT GMPay", base_url: "", merchant_pid: "", secret_key: "", currency: "usd", token: "usdt", network: "tron", enabled: false }
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 export default function AdminPaymentsPage() {
   const [form, setForm] = useState(initial)
   const [status, setStatus] = useState<PaymentChannelStatus | null>(null)
@@ -146,7 +152,7 @@ export default function AdminPaymentsPage() {
               {rechargeOrders.map((order) => (
                 <div key={order.id} className="space-y-2 rounded-lg border p-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0"><p className="font-medium">{order.order_no}</p><p className="mt-1 break-all text-xs text-muted-foreground">{order.email} · {order.channel_code} · {new Date(order.created_at).toLocaleString()}</p></div>
+                    <div className="min-w-0"><p className="font-medium">{order.order_no}</p><p className="mt-1 break-all text-xs text-muted-foreground">{order.email} · {order.channel_code} · {formatDate(order.created_at)}</p></div>
                     <Badge variant={order.status === "paid" ? "default" : order.status === "review" ? "destructive" : order.status === "pending" ? "secondary" : "outline"}>{order.status === "paid" ? "已到账" : order.status === "review" ? "待核查" : order.status === "pending" ? "待支付" : order.status === "expired" ? "已过期" : "失败"}</Badge>
                   </div>
                   <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">

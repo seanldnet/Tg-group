@@ -68,7 +68,7 @@ export default function WalletPaymentsPage() {
     event.preventDefault()
     setError("")
     setNotice("")
-    if (!/^\\d+$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) {
+    if (!/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) {
       setError("充值金额必须是大于 0 的整数 USDT。")
       return
     }

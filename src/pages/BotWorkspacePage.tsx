@@ -9,6 +9,10 @@ import { Label } from "@/components/ui/label"
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 
+function isValidHttpUrl(value:string){
+ try{const url=new URL(value);return url.protocol==="https:"||url.protocol==="http:"}catch{return false}
+}
+
 const emptySponsor=():BotSponsorInput=>({group_id:"",name:"",content:"",media_url:"",button_text:"",button_url:"",enabled:true,trigger_schedule:false,interval_minutes:1440,trigger_on_join:true,trigger_on_idle:false,idle_minutes:60,cooldown_minutes:60,priority:100})
 
 export default function BotWorkspacePage({botID}:{botID:string}){
@@ -61,7 +65,19 @@ export default function BotWorkspacePage({botID}:{botID:string}){
   finally{setLoadingModels(false)}
  }
  async function saveSponsor(){
-  setSavingSponsor(true);setError("");setNotice("")
+  setError("");setNotice("")
+  if(!sponsorDraft.name.trim()||!sponsorDraft.content.trim()){setError("请填写赞助商名称和展示内容");return}
+  if(!sponsorDraft.trigger_schedule&&!sponsorDraft.trigger_on_join&&!sponsorDraft.trigger_on_idle){setError("至少启用一种赞助商触发方式");return}
+  if(sponsorDraft.media_url&&!isValidHttpUrl(sponsorDraft.media_url.trim())){setError("图片链接必须是有效的 HTTP 或 HTTPS 地址");return}
+  if(Boolean(sponsorDraft.button_text.trim())!==Boolean(sponsorDraft.button_url.trim())){setError("按钮文案和按钮链接必须同时填写");return}
+  if(sponsorDraft.button_url&&!isValidHttpUrl(sponsorDraft.button_url.trim())){setError("按钮链接必须是有效的 HTTP 或 HTTPS 地址");return}
+  const bounds = [
+   [sponsorDraft.interval_minutes,60,10080,"推送间隔"],
+   [sponsorDraft.idle_minutes,5,10080,"沉寂分钟数"],
+   [sponsorDraft.cooldown_minutes,1,10080,"触发冷却"],
+  ] as const
+  for(const [value,min,max,label] of bounds){if(!Number.isInteger(value)||value<min||value>max){setError(`${label}必须为 ${min}–${max} 的整数`);return}}
+  setSavingSponsor(true)
   try{
    if(editingSponsorID){await updateBotSponsor(botID,editingSponsorID,sponsorDraft);setNotice("赞助商配置已更新")}
    else{await createBotSponsor(botID,sponsorDraft);setNotice("赞助商配置已创建")}
@@ -120,8 +136,8 @@ export default function BotWorkspacePage({botID}:{botID:string}){
    <Card><CardHeader><CardTitle>其他机器人功能</CardTitle><CardDescription>以下能力将继续统一接入当前机器人工作区，配置均按机器人或其所属群组隔离。</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     <div className="rounded-lg border p-4"><p className="font-medium">群管与安全规则</p><p className="mt-1 text-xs text-muted-foreground">群规、成员管理、入群验证、警告处罚与事件记录。现有群组规则继续按群组独立保存。</p><Badge className="mt-3" variant="secondary">已有部分能力</Badge></div>
     <div className="rounded-lg border p-4"><p className="font-medium">自动问答</p><p className="mt-1 text-xs text-muted-foreground">从下方对应群组的“自动问答”入口配置触发词和回复，规则按群组独立保存。</p><Badge className="mt-3" variant="secondary">已接入群组设置</Badge></div>
-    <div className="rounded-lg border p-4"><p className="font-medium">赞助商</p><p className="mt-1 text-xs text-muted-foreground">管理该机器人的赞助内容与展示触发条件。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
-    <div className="rounded-lg border p-4"><p className="font-medium">自动化任务</p><p className="mt-1 text-xs text-muted-foreground">按机器人配置定时发布、提醒和周期任务。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
+    <div className="rounded-lg border p-4"><p className="font-medium">赞助商</p><p className="mt-1 text-xs text-muted-foreground">管理该机器人的赞助内容与展示触发条件，并查看投放历史。</p><Badge className="mt-3" variant="secondary">配置已接入</Badge></div>
+    <div className="rounded-lg border p-4"><p className="font-medium">自动化任务</p><p className="mt-1 text-xs text-muted-foreground">按机器人配置定时发布、提醒和周期任务。</p><Button asChild size="sm" variant="outline" className="mt-3"><a href={`/dashboard/bots/${botID}/tasks`}>打开任务管理</a></Button><Badge className="mt-3" variant="outline">调度 API 待接入</Badge></div>
     <div className="rounded-lg border p-4"><p className="font-medium">消息与 AI 处理</p><p className="mt-1 text-xs text-muted-foreground">审核、自动回复等能力使用当前机器人的 AI 服务配置。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
    </CardContent></Card>
   </>}

@@ -9,6 +9,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 const listLabels: Record<TelegramGroupMemberListEntry["list_type"], string> = {
   blacklist: "黑名单",
   whitelist: "白名单",
@@ -131,12 +137,12 @@ export default function GroupMemberListsPage({ groupID }: { groupID: string }) {
                 <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input className="pl-9" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="搜索 Telegram 用户 ID 或备注" /></div>
                 <Select value={filterType} onValueChange={(value) => setFilterType(value as typeof filterType)}><SelectTrigger className="sm:w-40"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">全部类型</SelectItem><SelectItem value="blacklist">黑名单</SelectItem><SelectItem value="whitelist">白名单</SelectItem><SelectItem value="exempt">验证豁免</SelectItem></SelectContent></Select>
               </div>
-              {loading ? <p className="py-8 text-center text-sm text-muted-foreground">正在加载...</p> : filteredItems.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{items.length ? "没有符合条件的名单记录。" : "当前群组没有名单记录。"}</p> : filteredItems.map((item) => {
+              {loading || refreshing ? <p className="py-8 text-center text-sm text-muted-foreground">正在加载...</p> : items.length === 0 && error ? <div className="flex flex-col items-center gap-3 py-8 text-center"><p className="text-sm text-destructive">成员名单读取失败。</p><Button variant="outline" onClick={() => void refresh(true)} disabled={refreshing}>重试</Button></div> : filteredItems.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">{items.length ? "没有符合条件的名单记录。" : "当前群组没有名单记录。"}</p> : filteredItems.map((item) => {
                 const key = `${item.telegram_user_id}:${item.list_type}`
                 return <div key={key} className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-sm">{item.telegram_user_id}</span><Badge variant={item.list_type === "blacklist" ? "destructive" : "secondary"}>{listLabels[item.list_type]}</Badge></div>
-                    <p className="mt-1 text-xs text-muted-foreground">{item.reason || "未填写备注"} · {new Date(item.created_at).toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{item.reason || "未填写备注"} · {formatDate(item.created_at)}</p>
                   </div>
                   <Button size="sm" variant="outline" disabled={Boolean(deletingKey)} onClick={() => void remove(item)}><Trash2 className="mr-2 size-4" />{deletingKey === key ? "移除中..." : "移除"}</Button>
                 </div>

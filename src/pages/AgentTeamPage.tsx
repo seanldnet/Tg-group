@@ -8,6 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
 const limit=20
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
+
 export default function AgentTeamPage(){
  const [items,setItems]=useState<AgentTeamMember[]>([])
  const [search,setSearch]=useState("")
@@ -36,7 +43,7 @@ export default function AgentTeamPage(){
     <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>代理账号</TableHead><TableHead>代理等级</TableHead><TableHead>账号状态</TableHead><TableHead>代理状态</TableHead><TableHead>加入时间</TableHead></TableRow></TableHeader><TableBody>{items.map(item=><TableRow key={item.user_id}>
      <TableCell><div className="font-medium">{item.display_name||"未设置昵称"}</div><div className="text-xs text-muted-foreground">{item.email}</div></TableCell><TableCell>{item.level_name}</TableCell>
      <TableCell><Badge variant={item.account_status==="active"?"default":"destructive"}>{item.account_status==="active"?"正常":item.account_status}</Badge></TableCell><TableCell><Badge variant={item.agent_status==="active"?"secondary":"destructive"}>{item.agent_status==="active"?"正常":item.agent_status}</Badge></TableCell>
-     <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</TableCell></TableRow>)}</TableBody></Table></div>}
+     <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(item.created_at)}</TableCell></TableRow>)}</TableBody></Table></div>}
    <div className="flex items-center justify-between border-t pt-4 text-sm text-muted-foreground"><span>显示 {items.length?offset+1:0}–{offset+items.length} / {total}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={offset===0||loading} onClick={()=>void load(Math.max(0,offset-limit))}>上一页</Button><Button size="sm" variant="outline" disabled={offset+limit>=total||loading} onClick={()=>void load(offset+limit)}>下一页</Button></div></div>
   </CardContent></Card>
  </main>

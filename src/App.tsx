@@ -27,6 +27,8 @@ import AdminUsersPage from "@/pages/AdminUsersPage"
 import AccountLinksPage from "@/pages/AccountLinksPage"
 import BotsPage from "@/pages/BotsPage"
 import BotWorkspacePage from "@/pages/BotWorkspacePage"
+import BotSponsorsPage from "@/pages/BotSponsorsPage"
+import AIOverviewPage from "@/pages/AIOverviewPage"
 import BotSponsorDeliveriesPage from "@/pages/BotSponsorDeliveriesPage"
 import GroupsPage from "@/pages/GroupsPage"
 import GroupEventsPage from "@/pages/GroupEventsPage"
@@ -36,7 +38,9 @@ import GroupRulesPage from "@/pages/GroupRulesPage"
 import GroupQAPage from "@/pages/GroupQAPage"
 import GroupRuleEventsPage from "@/pages/GroupRuleEventsPage"
 import PersonalCenterPage from "@/pages/PersonalCenterPage"
-import BusinessWorkspacePage from "@/pages/BusinessWorkspacePage"
+import CommissionsPage from "@/pages/CommissionsPage"
+import AgentAPIKeysPage from "@/pages/AgentAPIKeysPage"
+import ScheduledTasksPage from "@/pages/ScheduledTasksPage"
 import AnalyticsPage from "@/pages/AnalyticsPage"
 import AgentCenterPage from "@/pages/AgentCenterPage"
 import AgentTeamPage from "@/pages/AgentTeamPage"
@@ -48,6 +52,7 @@ import PlanCatalogPage from "@/pages/PlanCatalogPage"
 import OrdersPage from "@/pages/OrdersPage"
 import LicensesPage from "@/pages/LicensesPage"
 import NotFoundPage from "@/pages/NotFoundPage"
+import UnderDevelopmentPage from "@/pages/UnderDevelopmentPage"
 import AdminFinancePage from "@/pages/AdminFinancePage"
 import TenantAuditPage from "@/pages/TenantAuditPage"
 import AdminAuditPage from "@/pages/AdminAuditPage"
@@ -412,12 +417,53 @@ export default function App() {
       "/login": "登录｜TG-Group",
       "/register": "注册账号｜TG-Group",
       "/dashboard": "管理中心｜TG-Group",
+      "/dashboard/platform": "平台设置｜TG-Group",
+      "/dashboard/admin/users": "用户管理｜TG-Group",
+      "/dashboard/admin/agents": "平台代理管理｜TG-Group",
+      "/dashboard/admin/agent-levels": "代理等级配置｜TG-Group",
+      "/dashboard/admin/payments": "支付渠道｜TG-Group",
+      "/dashboard/admin/plans": "平台套餐｜TG-Group",
+      "/dashboard/admin/orders": "平台订单｜TG-Group",
+      "/dashboard/admin/licenses": "全站授权｜TG-Group",
+      "/dashboard/admin/finance": "平台财务｜TG-Group",
+      "/dashboard/admin/audit": "平台审计｜TG-Group",
+      "/dashboard/admin/ai": "平台 AI 服务配置｜TG-Group",
       "/dashboard/payments": "USDT 充值与支付｜TG-Group",
+      "/dashboard/plans": "套餐目录｜TG-Group",
+      "/dashboard/orders": "订单管理｜TG-Group",
+      "/dashboard/licenses": "授权管理｜TG-Group",
+      "/dashboard/finance": "财务概览｜TG-Group",
+      "/dashboard/audit": "操作审计｜TG-Group",
+      "/dashboard/account/profile": "个人中心｜TG-Group",
+      "/dashboard/account/agent": "代理中心｜TG-Group",
+      "/dashboard/account/links": "账号关联｜TG-Group",
+      "/dashboard/security/password": "修改密码｜TG-Group",
+      "/dashboard/security/sessions": "登录设备｜TG-Group",
+      "/dashboard/security/logs": "安全日志｜TG-Group",
+      "/dashboard/bots": "机器人管理｜TG-Group",
+      "/dashboard/bot-sponsors": "赞助商管理｜TG-Group",
+      "/dashboard/ai": "AI 服务管理｜TG-Group",
       "/dashboard/tasks": "定时任务｜TG-Group",
-      "/dashboard/analytics": "数据统计｜TG-Group",
+      "/dashboard/agents": "代理团队｜TG-Group",
       "/dashboard/agents/levels": "代理中心｜TG-Group",
+      "/dashboard/agents/commissions": "佣金管理｜TG-Group",
+      "/dashboard/agents/api-keys": "代理 API 密钥｜TG-Group",
+      "/dashboard/analytics": "数据统计｜TG-Group",
+      "/dashboard/groups": "群组管理｜TG-Group",
     }
-    document.title = titles[pathname] || (pathname.startsWith("/dashboard/") ? "业务工作台｜TG-Group" : "页面不存在｜TG-Group")
+    const dynamicTitles: Array<[RegExp, string]> = [
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/events$/i, "群消息日志｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/members$/i, "群成员管理｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/member-lists$/i, "成员名单｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/qa$/i, "自动问答｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/rules$/i, "群组规则｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/rule-events$/i, "规则执行记录｜TG-Group"],
+      [/^\/dashboard\/bots\/[0-9a-f-]+\/settings$/i, "机器人设置｜TG-Group"],
+      [/^\/dashboard\/bots\/[0-9a-f-]+\/tasks$/i, "机器人定时任务｜TG-Group"],
+      [/^\/dashboard\/bots\/[0-9a-f-]+\/sponsors\/[0-9a-f-]+\/deliveries$/i, "赞助商发送记录｜TG-Group"],
+    ]
+    const dynamicTitle = dynamicTitles.find(([pattern]) => pattern.test(pathname))?.[1]
+    document.title = titles[pathname] || dynamicTitle || "页面不存在｜TG-Group"
   }, [pathname])
   if (pathname === "/login") return <LoginPage />
   if (pathname === "/register") return <RegisterPage />
@@ -447,8 +493,13 @@ export default function App() {
   else if (pathname === "/dashboard/security/password") page = <SecurityPage section="password" />
   else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
   else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
-  else if (pathname === "/dashboard/bots" || ["/dashboard/ai","/dashboard/admin/ai","/dashboard/bot-sponsors"].includes(pathname)) page = <BotsPage />
-  else if (pathname === "/dashboard/tasks") page = <BusinessWorkspacePage pathname={pathname} />
+  else if (pathname === "/dashboard/bots") page = <BotsPage />
+  else if (pathname === "/dashboard/bot-sponsors") page = <BotSponsorsPage />
+  else if (pathname === "/dashboard/ai") page = <AIOverviewPage />
+  else if (pathname === "/dashboard/admin/ai") page = <UnderDevelopmentPage pathname={pathname} />
+  else if (pathname === "/dashboard/tasks") page = <ScheduledTasksPage />
+  else if (pathname === "/dashboard/agents/commissions") page = <CommissionsPage />
+  else if (pathname === "/dashboard/agents/api-keys") page = <AgentAPIKeysPage />
   else if (pathname === "/dashboard/analytics") page = <AnalyticsPage />
   else if (pathname === "/dashboard/groups") page = <GroupsPage />
   else {
@@ -457,18 +508,19 @@ export default function App() {
     const groupMemberListsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/member-lists$/i)
     const botSponsorDeliveriesMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/sponsors\/([0-9a-f-]+)\/deliveries$/i)
     const botSettingsMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/settings$/i)
+    const botTasksMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/tasks$/i)
     const groupQAMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/qa$/i)
     const groupRulesMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rules$/i)
     const groupRuleEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rule-events$/i)
     if (botSponsorDeliveriesMatch) page = <BotSponsorDeliveriesPage botID={botSponsorDeliveriesMatch[1]} sponsorID={botSponsorDeliveriesMatch[2]} />
     else if (botSettingsMatch) page = <BotWorkspacePage botID={botSettingsMatch[1]} />
+    else if (botTasksMatch) page = <ScheduledTasksPage botID={botTasksMatch[1]} />
     else if (groupQAMatch) page = <GroupQAPage groupID={groupQAMatch[1]} />
     else if (groupEventsMatch) page = <GroupEventsPage groupID={groupEventsMatch[1]} />
     else if (groupMembersMatch) page = <GroupMembersPage groupID={groupMembersMatch[1]} />
     else if (groupMemberListsMatch) page = <GroupMemberListsPage groupID={groupMemberListsMatch[1]} />
     else if (groupRuleEventsMatch) page = <GroupRuleEventsPage groupID={groupRuleEventsMatch[1]} />
     else if (groupRulesMatch) page = <GroupRulesPage groupID={groupRulesMatch[1]} />
-    else if (pathname.startsWith("/dashboard/")) page = <BusinessWorkspacePage pathname={pathname} />
   }
   if (page) return <DashboardLayout>{page}</DashboardLayout>
   if (pathname === "/") return <HomePage />

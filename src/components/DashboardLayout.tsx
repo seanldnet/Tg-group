@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import {
-  Activity, Bot, ChevronRight, ClipboardList, CreditCard, Crown, FileText,
+  Activity, Bot, BrainCircuit, ChevronRight, ClipboardList, CreditCard, Crown, FileText, Megaphone,
   LayoutDashboard, Link2, LogOut, Menu, Network, Package,
   Receipt, Settings, ShieldCheck, UsersRound,
   Wallet, Webhook, X, UserRound, ChartNoAxesCombined, type LucideIcon,
@@ -14,6 +14,10 @@ type NavItem = { href: string; label: string; icon: LucideIcon }
 const workspace: NavItem[] = [
   { href: "/dashboard", label: "总览", icon: LayoutDashboard },
   { href: "/dashboard/bots", label: "机器人管理", icon: Bot },
+  { href: "/dashboard/groups", label: "群组管理", icon: UsersRound },
+  { href: "/dashboard/bot-sponsors", label: "赞助商管理", icon: Megaphone },
+  { href: "/dashboard/ai", label: "AI 服务管理", icon: BrainCircuit },
+  { href: "/dashboard/tasks", label: "定时任务", icon: ClipboardList },
 ]
 const account: NavItem[] = [
   { href: "/dashboard/account/profile", label: "个人中心", icon: UserRound },
@@ -45,6 +49,7 @@ const administration: NavItem[] = [
   { href: "/dashboard/admin/payments", label: "支付渠道", icon: CreditCard },
   { href: "/dashboard/admin/licenses", label: "全站授权", icon: ShieldCheck },
   { href: "/dashboard/admin/audit", label: "平台审计", icon: ClipboardList },
+  { href: "/dashboard/admin/ai", label: "平台 AI 配置", icon: BrainCircuit },
   { href: "/dashboard/platform", label: "平台设置", icon: Settings },
 ]
 const roleLabel = (role?: string) => role === "admin" ? "管理员" : role === "agent" ? "代理" : "普通用户"

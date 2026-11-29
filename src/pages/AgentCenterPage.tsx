@@ -7,6 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function formatUSDT(value: number) {
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)
 }
@@ -305,7 +311,7 @@ export default function AgentCenterPage() {
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">充值订单 · 共 {rechargeTotal} 笔</p><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={historyLoading!==""||rechargePage===0} onClick={()=>void loadHistory("recharge",rechargePage-1)}>上一页</Button><span className="text-xs text-muted-foreground">第 {rechargePage+1} / {Math.max(1,Math.ceil(rechargeTotal/10))} 页</span><Button size="sm" variant="outline" disabled={historyLoading!==""||(rechargePage+1)*10>=rechargeTotal} onClick={()=>void loadHistory("recharge",rechargePage+1)}>下一页</Button></div></div>
               {rechargeOrders.map((order) => (
                 <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-                  <div><p className="text-sm font-medium">{order.order_no}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p></div>
+                  <div><p className="text-sm font-medium">{order.order_no}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(order.created_at)}</p></div>
                   <div className="text-right"><p className="font-semibold tabular-nums">{formatUSDT(order.amount_usdt)} USDT</p><div className="flex flex-col items-end gap-2"><Badge variant={order.status === "paid" ? "default" : order.status === "pending" ? "secondary" : "destructive"}>{order.status === "paid" ? "已到账" : order.status === "pending" ? (order.provider_status === 5 ? "链上确认中" : order.provider_status === 2 ? "等待入账回调" : "待支付") : order.status === "review" ? "待核查" : order.status === "expired" ? "已过期" : "失败"}</Badge>{order.status === "pending" && order.provider_trade_id && <Button size="sm" variant="outline" disabled={refreshingRechargeID === order.id} onClick={() => void handleRefreshRecharge(order.id)}>{refreshingRechargeID === order.id ? "查询中…" : "刷新支付状态"}</Button>}</div></div>
                 </div>
               ))}
@@ -326,7 +332,7 @@ export default function AgentCenterPage() {
                 <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
                   <div className="min-w-0">
                     <p className="font-medium">{order.order_no}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()} · {order.payment_method === "wallet" ? "钱包余额支付" : order.payment_method.toUpperCase()}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{formatDate(order.created_at)} · {order.payment_method === "wallet" ? "钱包余额支付" : order.payment_method.toUpperCase()}</p>
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular-nums">{formatUSDT(order.amount_usdt)} USDT</p>
@@ -366,7 +372,7 @@ export default function AgentCenterPage() {
                 <tbody>
                   {ledger.map((entry) => (
                     <tr key={entry.id} className="border-b last:border-0">
-                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatDate(entry.created_at)}</td>
                       <td className="px-3 py-3">{entryLabel(entry.entry_type)}</td>
                       <td className="max-w-[240px] truncate px-3 py-3 text-muted-foreground">{entry.description || entry.reference_id || "—"}</td>
                       <td className={`px-3 py-3 text-right font-medium tabular-nums ${entry.amount_usdt > 0 ? "text-emerald-600" : "text-foreground"}`}>{entry.amount_usdt > 0 ? "+" : ""}{formatUSDT(entry.amount_usdt)}</td>
