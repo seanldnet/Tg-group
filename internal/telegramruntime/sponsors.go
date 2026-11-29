@@ -93,10 +93,7 @@ func (p *Poller) deliverBotSponsors(ctx context.Context,bot managedBot,groupID,t
 		if err:=p.pool.QueryRow(ctx,`SELECT telegram_chat_id FROM telegram_groups WHERE tenant_id=$1 AND bot_id=$2 AND id=$3 AND status='active'`,bot.tenantID,bot.id,groupID).Scan(&chatID);err!=nil{
 			p.finishSponsorDelivery(ctx,deliveryID,0,err);continue
 		}
-		payload:=map[string]any{"chat_id":chatID}
-		method:="sendMessage"
-		if item.mediaURL!=""{method="sendPhoto";payload["photo"]=item.mediaURL;payload["caption"]=item.content}else{payload["text"]=item.content}
-		if item.buttonURL!=""{payload["reply_markup"]=map[string]any{"inline_keyboard":[][]map[string]string{{{"text":item.buttonText,"url":item.buttonURL}}}}}
+		method,payload:=buildSponsorTelegramPayload(chatID,item.content,item.mediaURL,item.buttonText,item.buttonURL)
 		var sent struct{MessageID int64 `json:"message_id"`}
 		if err:=p.callTelegram(ctx,token,method,payload,&sent);err!=nil{p.finishSponsorDelivery(ctx,deliveryID,0,err);continue}
 		p.finishSponsorDelivery(ctx,deliveryID,sent.MessageID,nil)
@@ -111,3 +108,11 @@ func (p *Poller) finishSponsorDelivery(ctx context.Context,deliveryID string,mes
 	if deliveryErr!=nil{p.logger.Warn("Bot sponsor Telegram delivery failed","delivery_id",deliveryID,"error",deliveryErr)}
 }
 
+
+func buildSponsorTelegramPayload(chatID int64,content,mediaURL,buttonText,buttonURL string)(string,map[string]any){
+	payload:=map[string]any{"chat_id":chatID}
+	method:="sendMessage"
+	if mediaURL!=""{method="sendPhoto";payload["photo"]=mediaURL;payload["caption"]=content}else{payload["text"]=content}
+	if buttonURL!=""{payload["reply_markup"]=map[string]any{"inline_keyboard":[][]map[string]string{{{"text":buttonText,"url":buttonURL}}}}}
+	return method,payload
+}
