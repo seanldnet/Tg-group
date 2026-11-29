@@ -46,8 +46,10 @@ export default function AgentCenterPage() {
   const [upgradingLevelID, setUpgradingLevelID] = useState("")
   const [upgradeMessage, setUpgradeMessage] = useState("")
   const upgradeKeys = useRef<Record<string, string>>({})
+  const loadRequestSequence = useRef(0)
 
   const load = useCallback(async () => {
+    const requestID = ++loadRequestSequence.current
     setLoading(true)
     setError("")
     setRechargeLoadError("")
@@ -58,6 +60,7 @@ export default function AgentCenterPage() {
         listAgentUpgradeOrders(10, 0),
       ])
       const rechargeResult = await listWalletRecharges(10, 0).then((result) => ({ result, error: "" })).catch((err) => ({ result: { items: [] as WalletRechargeOrder[], total: 0 }, error: err instanceof Error ? err.message : "充值订单加载失败" }))
+      if (requestID !== loadRequestSequence.current) return
       setAccount(accountResult)
       setLedger(ledgerResult.items)
       setLedgerTotal(ledgerResult.total)
@@ -70,9 +73,9 @@ export default function AgentCenterPage() {
       setUpgradePage(0)
       setLedgerPage(0)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "加载代理账户失败")
+      if (requestID === loadRequestSequence.current) setError(err instanceof Error ? err.message : "加载代理账户失败")
     } finally {
-      setLoading(false)
+      if (requestID === loadRequestSequence.current) setLoading(false)
     }
   }, [])
 
