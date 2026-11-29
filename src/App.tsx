@@ -26,6 +26,7 @@ import PlatformSettingsPage from "@/pages/PlatformSettingsPage"
 import AdminUsersPage from "@/pages/AdminUsersPage"
 import AccountLinksPage from "@/pages/AccountLinksPage"
 import BotsPage from "@/pages/BotsPage"
+import BotWorkspacePage from "@/pages/BotWorkspacePage"
 import GroupsPage from "@/pages/GroupsPage"
 import GroupEventsPage from "@/pages/GroupEventsPage"
 import GroupMembersPage from "@/pages/GroupMembersPage"
@@ -439,7 +440,7 @@ export default function App() {
   else if (pathname === "/dashboard/security/password") page = <SecurityPage section="password" />
   else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
   else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
-  else if (pathname === "/dashboard/bots") page = <BotsPage />
+  else if (botSettingsMatch) page = <BotWorkspacePage botID={botSettingsMatch[1]} />\n  else if (pathname === "/dashboard/bots") page = <BotsPage />
   else if (pathname === "/dashboard/groups") page = <GroupsPage />
   else {
     const groupEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/events$/i)
