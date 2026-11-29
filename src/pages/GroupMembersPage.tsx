@@ -21,7 +21,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-function formatDate(value: string | null | undefined) {\n  if (!value) return "—"\n  const date = new Date(value)\n  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()\n}\n\nfunction memberStatusLabel(status: TelegramGroupMember["status"]) {
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
+function memberStatusLabel(status: TelegramGroupMember["status"]) {
   const labels: Record<TelegramGroupMember["status"], string> = {
     member: "普通成员",
     administrator: "管理员",
