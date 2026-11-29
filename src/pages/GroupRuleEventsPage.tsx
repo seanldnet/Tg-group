@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowLeft, RefreshCw } from "lucide-react"
 
 import { listGroupRuleEvents, type TelegramGroupRuleEvent } from "@/lib/api"
@@ -36,16 +36,18 @@ export default function GroupRuleEventsPage({ groupID }: { groupID: string }) {
   const [items, setItems] = useState<TelegramGroupRuleEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const requestSequence = useRef(0)
 
   const refresh = useCallback(async () => {
+    const requestID = ++requestSequence.current
     setError("")
     try {
       const response = await listGroupRuleEvents(groupID, 100)
-      setItems(response.items)
+      if (requestID === requestSequence.current) setItems(response.items)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "加载规则执行记录失败")
+      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "加载规则执行记录失败")
     } finally {
-      setLoading(false)
+      if (requestID === requestSequence.current) setLoading(false)
     }
   }, [groupID])
 
