@@ -49,6 +49,7 @@ export default function DashboardPage(){
  const [loading,setLoading]=useState(true)
  const [refreshing,setRefreshing]=useState(false)
  const [lastUpdated,setLastUpdated]=useState<Date|null>(null)
+ const refreshSequence = useRef(0)
  const [apiConnected,setApiConnected]=useState<boolean|null>(null)
  const refresh=useCallback(async()=>{
   const requestID=++refreshSequence.current
