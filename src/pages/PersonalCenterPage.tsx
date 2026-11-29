@@ -7,6 +7,12 @@ import { currentUser, getTelegramIdentity, updateProfile, type User, type Telegr
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function Field({ label, value }: { label: string; value: string }) {
   return <div className="space-y-1.5 rounded-lg border bg-card px-4 py-3">
     <p className="text-xs text-muted-foreground">{label}</p>
@@ -86,7 +92,7 @@ export default function PersonalCenterPage() {
           <Field label="登录邮箱" value={user?.email || (loading ? "加载中..." : "暂不可用")}/>
           <Field label="显示名称" value={user?.display_name || (loading ? "加载中..." : "暂不可用")}/>
           <Field label="账户角色" value={user ? user.role === "admin" ? "管理员" : user.role === "agent" ? "代理" : "普通用户" : loading ? "加载中..." : "暂不可用"}/>
-          <Field label="注册时间" value={user?.created_at ? new Date(user.created_at).toLocaleString() : loading ? "加载中..." : "暂不可用"}/>
+          <Field label="注册时间" value={user?.created_at ? formatDate(user.created_at) : loading ? "加载中..." : "暂不可用"}/>
           <Field label="所属租户" value={user?.tenant_id || (loading ? "加载中..." : "暂不可用")}/>
           <form className="space-y-3 rounded-lg border p-4 sm:col-span-2" onSubmit={saveProfile}>
             <div className="space-y-1"><Label htmlFor="profile-display-name">显示名称</Label><Input id="profile-display-name" value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={40} placeholder="输入显示名称" disabled={!user || saving}/><p className="text-xs text-muted-foreground">最多 40 个字符，修改后会同步更新账户显示名称。</p></div>
