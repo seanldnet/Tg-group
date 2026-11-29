@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { ArrowUpRight, CalendarDays, CircleUserRound, Link2, ShieldCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -23,11 +23,12 @@ export default function PersonalCenterPage() {
   const [profileName, setProfileName] = useState("")
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState("")
+  const requestSequence = useRef(0)
   useEffect(() => {
-    let active = true
+    const requestID = ++requestSequence.current
     Promise.allSettled([currentUser(), getTelegramIdentity()])
       .then(([accountResult, telegramResult]) => {
-        if (!active) return
+        if (requestID !== requestSequence.current) return
         if (accountResult.status === "fulfilled") {
           setUser(accountResult.value)
           setProfileName(accountResult.value.display_name || "")
@@ -38,22 +39,25 @@ export default function PersonalCenterPage() {
         else setTelegramError(telegramResult.reason instanceof Error ? telegramResult.reason.message : "Telegram 关联状态暂时无法读取")
         setLoading(false)
       })
-    return () => { active = false }
+    return () => { requestSequence.current += 1 }
   }, [])
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const requestID = ++requestSequence.current
     setAccountError("")
     setNotice("")
     setSaving(true)
     try {
       const updated = await updateProfile({ display_name: profileName.trim() })
-      setUser(updated)
-      setProfileName(updated.display_name)
-      setNotice("个人资料已保存")
+      if (requestID === requestSequence.current) {
+        setUser(updated)
+        setProfileName(updated.display_name)
+        setNotice("个人资料已保存")
+      }
     } catch (cause) {
-      setAccountError(cause instanceof Error ? cause.message : "保存个人资料失败")
+      if (requestID === requestSequence.current) setAccountError(cause instanceof Error ? cause.message : "保存个人资料失败")
     } finally {
-      setSaving(false)
+      if (requestID === requestSequence.current) setSaving(false)
     }
   }
   const displayName = user?.display_name || (loading ? "正在加载" : "账户信息不可用")
