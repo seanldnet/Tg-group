@@ -46,7 +46,9 @@ function ruleLabel(type: RuleType) {
 export default function GroupRulesPage({ groupID }: { groupID: string }) {
   const [items, setItems] = useState<TelegramGroupRule[]>([])
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)\n  const [deletingID, setDeletingID] = useState("")
+  const [saving, setSaving] = useState(false)
+  const [deletingID, setDeletingID] = useState("")
+  const [deletingID, setDeletingID] = useState("")
   const [error, setError] = useState("")
   const [editingID, setEditingID] = useState("")
   const [ruleType, setRuleType] = useState<RuleType>("keyword_filter")
@@ -115,7 +117,16 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
       setError(cause instanceof Error ? cause.message : "规则配置 JSON 格式错误")
       return
     }
-    const parsedPriority = Number(priority)\n    if (!name.trim()) {\n      setError("请输入规则名称。")\n      return\n    }\n    if (!Number.isInteger(parsedPriority) || parsedPriority < 0 || parsedPriority > 1000) {\n      setError("优先级必须为 0–1000 的整数。")\n      return\n    }\n    const input: TelegramGroupRuleInput = {
+    const parsedPriority = Number(priority)
+    if (!name.trim()) {
+      setError("请输入规则名称。")
+      return
+    }
+    if (!Number.isInteger(parsedPriority) || parsedPriority < 0 || parsedPriority > 1000) {
+      setError("优先级必须为 0–1000 的整数。")
+      return
+    }
+    const input: TelegramGroupRuleInput = {
       rule_type: ruleType,
       name: name.trim(),
       enabled,
@@ -137,12 +148,16 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
 
   async function removeRule(item: TelegramGroupRule) {
     if (!window.confirm(`确定删除规则“${item.name}”吗？`)) return
+    setDeletingID(item.id)
+    setError("")
     try {
       await deleteGroupRule(groupID, item.id)
       if (editingID === item.id) resetForm()
       await refresh()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "删除规则失败")
+    } finally {
+      setDeletingID("")
     }
   }
 
