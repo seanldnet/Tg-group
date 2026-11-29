@@ -63,7 +63,7 @@ func normalizeSponsorInput(input SponsorInput)(SponsorInput,error){
 	input.MediaURL=strings.TrimSpace(input.MediaURL);input.ButtonText=strings.TrimSpace(input.ButtonText);input.ButtonURL=strings.TrimSpace(input.ButtonURL)
 	if input.IntervalMinutes==0{input.IntervalMinutes=1440};if input.IdleMinutes==0{input.IdleMinutes=60};if input.CooldownMinutes==0{input.CooldownMinutes=60}
 	if input.Priority==0{input.Priority=100}
-	if input.Name==""||len([]rune(input.Name))>120||input.Content==""||len([]rune(input.Content))>4000||
+	if input.Name==""||len([]rune(input.Name))>120||input.Content==""||len([]rune(input.Content))>4000||(input.MediaURL!=""&&len([]rune(input.Content))>1024)||
 		len(input.MediaURL)>2048||len(input.ButtonURL)>2048||len([]rune(input.ButtonText))>64||
 		(input.ButtonText=="")!=(input.ButtonURL=="")||
 		(input.TriggerSchedule==false&&input.TriggerOnJoin==false&&input.TriggerOnIdle==false)||
@@ -109,8 +109,8 @@ func (s *Service) CreateSponsor(ctx context.Context,tenantID,botID,actorID strin
 	input,err:=normalizeSponsorInput(input);if err!=nil{return Sponsor{},err}
 	if err:=s.verifyBotGroup(ctx,tenantID,botID,input.GroupID);err!=nil{return Sponsor{},err}
 	tx,err:=s.pool.Begin(ctx);if err!=nil{return Sponsor{},err};defer tx.Rollback(ctx)
-	item,err:=scanSponsor(tx.QueryRow(ctx,`INSERT INTO telegram_bot_sponsors(tenant_id,bot_id,group_id,name,content,media_url,button_text,button_url,enabled,trigger_schedule,interval_minutes,trigger_on_join,trigger_on_idle,idle_minutes,cooldown_minutes,priority)
-		VALUES($1,$2,NULLIF($3,'')::uuid,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING `+sponsorColumns,
+	item,err:=scanSponsor(tx.QueryRow(ctx,`INSERT INTO telegram_bot_sponsors(tenant_id,bot_id,group_id,name,content,media_url,button_text,button_url,enabled,trigger_schedule,interval_minutes,next_scheduled_at,trigger_on_join,trigger_on_idle,idle_minutes,cooldown_minutes,priority)
+		VALUES($1,$2,NULLIF($3,'')::uuid,$4,$5,$6,$7,$8,$9,$10,$11,CASE WHEN $10 THEN now()+($11 * interval '1 minute') ELSE NULL END,$12,$13,$14,$15,$16) RETURNING `+sponsorColumns,
 		tenantID,botID,input.GroupID,input.Name,input.Content,input.MediaURL,input.ButtonText,input.ButtonURL,input.Enabled,input.TriggerSchedule,input.IntervalMinutes,input.TriggerOnJoin,input.TriggerOnIdle,input.IdleMinutes,input.CooldownMinutes,input.Priority))
 	if err!=nil{return Sponsor{},fmt.Errorf("create Bot sponsor: %w",err)}
 	if _,err:=tx.Exec(ctx,`INSERT INTO audit_logs(tenant_id,actor_user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,'bot.sponsor.create','telegram_bot_sponsor',$3,jsonb_build_object('bot_id',$4::text,'name',$5::text))`,tenantID,actorID,item.ID,botID,item.Name);err!=nil{return Sponsor{},fmt.Errorf("audit sponsor create: %w",err)}
@@ -121,7 +121,7 @@ func (s *Service) UpdateSponsor(ctx context.Context,tenantID,botID,sponsorID,act
 	input,err:=normalizeSponsorInput(input);if err!=nil{return Sponsor{},err}
 	if err:=s.verifyBotGroup(ctx,tenantID,botID,input.GroupID);err!=nil{return Sponsor{},err}
 	tx,err:=s.pool.Begin(ctx);if err!=nil{return Sponsor{},err};defer tx.Rollback(ctx)
-	item,err:=scanSponsor(tx.QueryRow(ctx,`UPDATE telegram_bot_sponsors SET group_id=NULLIF($4,'')::uuid,name=$5,content=$6,media_url=$7,button_text=$8,button_url=$9,enabled=$10,trigger_schedule=$11,interval_minutes=$12,trigger_on_join=$13,trigger_on_idle=$14,idle_minutes=$15,cooldown_minutes=$16,priority=$17,updated_at=now()
+	item,err:=scanSponsor(tx.QueryRow(ctx,`UPDATE telegram_bot_sponsors SET group_id=NULLIF($4,'')::uuid,name=$5,content=$6,media_url=$7,button_text=$8,button_url=$9,enabled=$10,trigger_schedule=$11,interval_minutes=$12,next_scheduled_at=CASE WHEN $11 THEN now()+($12 * interval '1 minute') ELSE NULL END,trigger_on_join=$13,trigger_on_idle=$14,idle_minutes=$15,cooldown_minutes=$16,priority=$17,updated_at=now()
 		WHERE tenant_id=$1 AND bot_id=$2 AND id=$3 RETURNING `+sponsorColumns,
 		tenantID,botID,sponsorID,input.GroupID,input.Name,input.Content,input.MediaURL,input.ButtonText,input.ButtonURL,input.Enabled,input.TriggerSchedule,input.IntervalMinutes,input.TriggerOnJoin,input.TriggerOnIdle,input.IdleMinutes,input.CooldownMinutes,input.Priority))
 	if errors.Is(err,pgx.ErrNoRows){return Sponsor{},ErrNotFound};if err!=nil{return Sponsor{},fmt.Errorf("update Bot sponsor: %w",err)}
