@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft, Plus, RefreshCw, Save, Trash2 } from "lucide-react"
 
 import {
@@ -55,19 +55,28 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
   const [enabled, setEnabled] = useState(true)
   const [configText, setConfigText] = useState(JSON.stringify(defaultConfig("keyword_filter"), null, 2))
 
+  const requestSequence = useRef(0)
   const refresh = useCallback(async () => {
+    const requestID = ++requestSequence.current
+    setLoading(true)
     setError("")
     try {
       const response = await listGroupRules(groupID)
+      if (requestID !== requestSequence.current) return
       setItems(response.items)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "加载规则失败")
+      if (requestID === requestSequence.current) {
+        setError(cause instanceof Error ? cause.message : "加载规则失败")
+      }
     } finally {
-      setLoading(false)
+      if (requestID === requestSequence.current) setLoading(false)
     }
   }, [groupID])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    void refresh()
+    return () => { requestSequence.current++ }
+  }, [refresh])
 
   const editing = useMemo(() => items.find((item) => item.id === editingID), [items, editingID])
 
