@@ -95,7 +95,7 @@ export default function AccountLinksPage() {
         </CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            {loading ? <p className="text-sm text-muted-foreground">正在读取关联状态...</p> : identity?.linked ? (
+            {loading ? <p className="text-sm text-muted-foreground">正在读取关联状态...</p> : !identity ? <p className="text-sm text-muted-foreground">暂时无法确认关联状态，请刷新或稍后重试；为避免误操作，状态未知时不会创建新关联。</p> : identity.linked ? (
               <>
                 <div className="flex items-center gap-2"><Badge>已关联</Badge><span className="text-sm font-medium">{label}</span></div>
                 <p className="mt-1 text-xs text-muted-foreground">Telegram ID：{tg?.id}</p>
@@ -110,7 +110,7 @@ export default function AccountLinksPage() {
           <div className="flex gap-2">
             {identity?.linked
               ? <Button variant="outline" onClick={() => void unlink()} disabled={busy || loading}><Unlink className="mr-2 size-4" />解除关联</Button>
-              : <Button onClick={() => void link()} disabled={busy || loading}>{busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Link2 className="mr-2 size-4" />}关联 Telegram</Button>}
+              : <Button onClick={() => void link()} disabled={busy || loading || !identity}>{busy ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Link2 className="mr-2 size-4" />}关联 Telegram</Button>}
             <Button variant="ghost" onClick={() => void refresh()} disabled={busy || loading}><RefreshCw className="mr-2 size-4" />刷新</Button>
           </div>
         </CardContent>
