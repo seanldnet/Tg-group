@@ -3,7 +3,6 @@ package telegramruntime
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -112,4 +111,3 @@ func (p *Poller) finishSponsorDelivery(ctx context.Context,deliveryID string,mes
 	if deliveryErr!=nil{p.logger.Warn("Bot sponsor Telegram delivery failed","delivery_id",deliveryID,"error",deliveryErr)}
 }
 
-var _ = strings.TrimSpace
