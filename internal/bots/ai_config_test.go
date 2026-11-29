@@ -17,3 +17,15 @@ func TestAIProviderByID(t *testing.T) {
 	if _,ok:=aiProviderByID("deepseek");!ok { t.Fatal("expected DeepSeek provider to be supported") }
 	if _,ok:=aiProviderByID("unknown");ok { t.Fatal("unknown provider must not be accepted") }
 }
+
+
+func TestParseAIModels(t *testing.T) {
+ models,err:=parseAIModels([]byte(`{"data":[{"id":"gpt-4.1"},{"id":"deepseek-chat"},{"id":"gpt-4.1"},{"id":" "}]}`))
+ if err!=nil { t.Fatalf("parse models: %v",err) }
+ if len(models)!=2 { t.Fatalf("expected two unique non-empty models, got %#v",models) }
+ if models[0].ID!="gpt-4.1"||models[1].ID!="deepseek-chat" { t.Fatalf("unexpected model order: %#v",models) }
+}
+
+func TestParseAIModelsRejectsInvalidPayload(t *testing.T) {
+ if _,err:=parseAIModels([]byte(`not-json`));err==nil { t.Fatal("expected invalid provider response to be rejected") }
+}
