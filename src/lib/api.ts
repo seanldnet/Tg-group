@@ -1010,3 +1010,13 @@ export function refreshWalletRecharge(orderID: string) {
     method: "POST", headers: authenticatedHeaders(),
   })
 }
+
+
+export type AdminAgent = {
+ user_id:string; email:string; display_name:string; role:string; status:string; level_id:string; level_code:string; level_name:string; parent_user_id:string|null; parent_email:string; direct_children:number; wallet_balance_usdt:number; created_at:string
+}
+
+export function listAdminAgents(search = "", limit = 25, offset = 0) {
+ const params = new URLSearchParams({limit:String(limit),offset:String(offset)}); if(search.trim()) params.set("search",search.trim())
+ return request<{items:AdminAgent[];total:number;limit:number;offset:number}>(`/api/v1/admin/agents?${params.toString()}`,{headers:authenticatedHeaders()})
+}
