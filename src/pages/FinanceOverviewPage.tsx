@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowDownLeft, ArrowUpRight, RefreshCw, Wallet } from "lucide-react"
 import { getAgentAccount, listAccountOrders, listAccountLicenses, listWalletLedger, listWalletRecharges, type AccountOrder, type AccountLicense, type WalletLedgerEntry, type WalletRechargeOrder } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -17,9 +17,12 @@ export default function FinanceOverviewPage(){
  const [errors,setErrors]=useState<string[]>([])
  const [loading,setLoading]=useState(true)
  const [refreshing,setRefreshing]=useState(false)
+ const requestSequence=useRef(0)
  const load=useCallback(async()=>{
+  const requestID=++requestSequence.current
   setRefreshing(true)
   const results=await Promise.allSettled([getAgentAccount(),listWalletLedger(10,0),listWalletRecharges(5,0),listAccountOrders(5,0),listAccountLicenses()])
+  if(requestID!==requestSequence.current)return
   const failures:string[]=[]
   if(results[0].status==="fulfilled")setBalance(results[0].value.wallet_balance_usdt);else failures.push("钱包余额")
   if(results[1].status==="fulfilled")setLedger(results[1].value.items);else failures.push("资金流水")
