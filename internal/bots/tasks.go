@@ -95,3 +95,32 @@ func (s *Service) DeleteBotTask(ctx context.Context,tenantID,botID,taskID,actorI
 		VALUES($1,$2,'bot.task.delete','telegram_bot_task',$3,jsonb_build_object('bot_id',$4::text,'name',$5::text))`,tenantID,actorID,taskID,botID,name);err!=nil{return fmt.Errorf("audit Bot task delete: %w",err)}
 	return tx.Commit(ctx)
 }
+
+type BotTaskRun struct {
+	ID string `json:"id"`
+	GroupID string `json:"group_id"`
+	GroupTitle string `json:"group_title"`
+	ScheduledFor time.Time `json:"scheduled_for"`
+	Status string `json:"status"`
+	TelegramMessageID *int64 `json:"telegram_message_id"`
+	ErrorMessage string `json:"error_message"`
+	CreatedAt time.Time `json:"created_at"`
+	CompletedAt *time.Time `json:"completed_at"`
+}
+
+func (s *Service) ListBotTaskRuns(ctx context.Context,tenantID,botID,taskID string,limit,offset int)([]BotTaskRun,int64,error){
+	if limit<1||limit>100{limit=20};if offset<0{offset=0}
+	var exists bool
+	if err:=s.pool.QueryRow(ctx,`SELECT EXISTS(SELECT 1 FROM telegram_bot_tasks WHERE tenant_id=$1 AND bot_id=$2 AND id=$3)`,tenantID,botID,taskID).Scan(&exists);err!=nil{return nil,0,fmt.Errorf("verify Bot task run scope: %w",err)}
+	if !exists{return nil,0,ErrNotFound}
+	var total int64
+	if err:=s.pool.QueryRow(ctx,`SELECT count(*) FROM telegram_bot_task_runs WHERE tenant_id=$1 AND bot_id=$2 AND task_id=$3`,tenantID,botID,taskID).Scan(&total);err!=nil{return nil,0,fmt.Errorf("count Bot task runs: %w",err)}
+	rows,err:=s.pool.Query(ctx,`SELECT r.id::text,r.group_id::text,g.title,r.scheduled_for,r.status,r.telegram_message_id,r.error_message,r.created_at,r.completed_at
+		FROM telegram_bot_task_runs r JOIN telegram_groups g ON g.id=r.group_id AND g.tenant_id=r.tenant_id
+		WHERE r.tenant_id=$1 AND r.bot_id=$2 AND r.task_id=$3 ORDER BY r.created_at DESC,r.id DESC LIMIT $4 OFFSET $5`,tenantID,botID,taskID,limit,offset)
+	if err!=nil{return nil,0,fmt.Errorf("list Bot task runs: %w",err)};defer rows.Close()
+	items:=make([]BotTaskRun,0)
+	for rows.Next(){var item BotTaskRun;if err:=rows.Scan(&item.ID,&item.GroupID,&item.GroupTitle,&item.ScheduledFor,&item.Status,&item.TelegramMessageID,&item.ErrorMessage,&item.CreatedAt,&item.CompletedAt);err!=nil{return nil,0,fmt.Errorf("scan Bot task run: %w",err)};items=append(items,item)}
+	if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate Bot task runs: %w",err)}
+	return items,total,nil
+}
