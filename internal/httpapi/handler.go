@@ -103,6 +103,10 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("GET /api/v1/bots/{botID}/ai",h.getBotAIConfig)
 	mux.HandleFunc("PUT /api/v1/bots/{botID}/ai",h.saveBotAIConfig)
 	mux.HandleFunc("GET /api/v1/bots/{botID}/ai/models",h.listBotAIModels)
+	mux.HandleFunc("GET /api/v1/bots/{botID}/tasks",h.listBotTasks)
+	mux.HandleFunc("POST /api/v1/bots/{botID}/tasks",h.createBotTask)
+	mux.HandleFunc("PUT /api/v1/bots/{botID}/tasks/{taskID}",h.updateBotTask)
+	mux.HandleFunc("DELETE /api/v1/bots/{botID}/tasks/{taskID}",h.deleteBotTask)
 	mux.HandleFunc("GET /api/v1/bots/{botID}/sponsors",h.listBotSponsors)
 	mux.HandleFunc("POST /api/v1/bots/{botID}/sponsors",h.createBotSponsor)
 	mux.HandleFunc("PUT /api/v1/bots/{botID}/sponsors/{sponsorID}",h.updateBotSponsor)
@@ -1024,6 +1028,27 @@ func (h *Handler) listBotSponsorDeliveries(w http.ResponseWriter,r *http.Request
 	if raw:=r.URL.Query().Get("offset");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value}
 	items,total,err:=h.bots.ListSponsorDeliveries(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("sponsorID"),limit,offset);if err!=nil{h.writeBotSponsorError(w,err);return}
 	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
+}
+func (h *Handler) listBotTasks(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	items,err:=h.bots.ListBotTasks(r.Context(),user.TenantID,r.PathValue("botID"));if err!=nil{h.writeBotTaskError(w,err);return};writeJSON(w,http.StatusOK,map[string]any{"items":items})
+}
+func (h *Handler) createBotTask(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	var input bots.BotTaskInput;if !decodeJSON(w,r,&input){return}
+	item,err:=h.bots.CreateBotTask(r.Context(),user.TenantID,r.PathValue("botID"),user.ID,input);if err!=nil{h.writeBotTaskError(w,err);return};writeJSON(w,http.StatusCreated,item)
+}
+func (h *Handler) updateBotTask(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	var input bots.BotTaskInput;if !decodeJSON(w,r,&input){return}
+	item,err:=h.bots.UpdateBotTask(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("taskID"),user.ID,input);if err!=nil{h.writeBotTaskError(w,err);return};writeJSON(w,http.StatusOK,item)
+}
+func (h *Handler) deleteBotTask(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	if err:=h.bots.DeleteBotTask(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("taskID"),user.ID);err!=nil{h.writeBotTaskError(w,err);return};w.WriteHeader(http.StatusNoContent)
+}
+func (h *Handler) writeBotTaskError(w http.ResponseWriter,err error){
+	switch{case errors.Is(err,bots.ErrNotFound):writeError(w,http.StatusNotFound,"Bot, group or task not found");case errors.Is(err,bots.ErrInvalidBotTask):writeError(w,http.StatusBadRequest,"invalid scheduled task configuration");default:h.logger.Error("Bot task request failed","error",err);writeError(w,http.StatusInternalServerError,"机器人定时任务操作失败")}
 }
 func (h *Handler) listBotSponsors(w http.ResponseWriter,r *http.Request){
 	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
