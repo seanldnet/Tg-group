@@ -1052,7 +1052,7 @@ export function listBotAIModels(botID:string){return request<{items:BotAIModel[]
 
 
 export type BotSponsor = { id:string; bot_id:string; group_id:string|null; name:string; content:string; media_url:string; button_text:string; button_url:string; enabled:boolean; trigger_schedule:boolean; interval_minutes:number; trigger_on_join:boolean; trigger_on_idle:boolean; idle_minutes:number; cooldown_minutes:number; priority:number; created_at:string; updated_at:string }
-export type BotSponsorInput = Omit<BotSponsor,"id"|"bot_id"|"created_at"|"updated_at">
+export type BotSponsorInput = { group_id:string; name:string; content:string; media_url:string; button_text:string; button_url:string; enabled:boolean; trigger_schedule:boolean; interval_minutes:number; trigger_on_join:boolean; trigger_on_idle:boolean; idle_minutes:number; cooldown_minutes:number; priority:number }
 export function listBotSponsors(botID:string){return request<{items:BotSponsor[]}>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors`,{headers:authenticatedHeaders()})}
 export function createBotSponsor(botID:string,input:BotSponsorInput){return request<BotSponsor>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors`,{method:"POST",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
 export function updateBotSponsor(botID:string,sponsorID:string,input:BotSponsorInput){return request<BotSponsor>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors/${encodeURIComponent(sponsorID)}`,{method:"PUT",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
