@@ -100,6 +100,9 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("POST /api/v1/auth/telegram/link",h.createTelegramLink)
 	mux.HandleFunc("DELETE /api/v1/auth/telegram",h.unlinkTelegramIdentity)
 	mux.HandleFunc("GET /api/v1/bots",h.listBots)
+	mux.HandleFunc("GET /api/v1/bots/{botID}/ai",h.getBotAIConfig)
+	mux.HandleFunc("PUT /api/v1/bots/{botID}/ai",h.saveBotAIConfig)
+	mux.HandleFunc("GET /api/v1/bots/{botID}/ai/models",h.listBotAIModels)
 	mux.HandleFunc("GET /api/v1/groups",h.listGroups)
 	mux.HandleFunc("GET /api/v1/groups/{groupID}/events",h.listGroupEvents)
 	mux.HandleFunc("GET /api/v1/groups/{groupID}/members",h.listGroupMembers)
@@ -983,6 +986,32 @@ func (h *Handler) listBots(w http.ResponseWriter,r *http.Request){
 	writeJSON(w,http.StatusOK,map[string]any{"items":result})
 }
 
+func (h *Handler) getBotAIConfig(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	result,err:=h.bots.GetAIConfig(r.Context(),user.TenantID,r.PathValue("botID"));if err!=nil{h.writeBotAIError(w,err);return};writeJSON(w,http.StatusOK,result)
+}
+
+func (h *Handler) saveBotAIConfig(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	var input bots.AIConfigInput;if !decodeJSON(w,r,&input){return}
+	result,err:=h.bots.SaveAIConfig(r.Context(),user.TenantID,r.PathValue("botID"),input);if err!=nil{h.writeBotAIError(w,err);return};writeJSON(w,http.StatusOK,result)
+}
+
+func (h *Handler) listBotAIModels(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	items,err:=h.bots.ListAIModels(r.Context(),user.TenantID,r.PathValue("botID"));if err!=nil{h.writeBotAIError(w,err);return};writeJSON(w,http.StatusOK,map[string]any{"items":items})
+}
+
+func (h *Handler) writeBotAIError(w http.ResponseWriter,err error){
+	switch{
+	case errors.Is(err,bots.ErrNotFound):writeError(w,http.StatusNotFound,"Bot not found")
+	case errors.Is(err,bots.ErrInvalidAIConfig):writeError(w,http.StatusBadRequest,"unsupported AI provider or invalid configuration")
+	case errors.Is(err,bots.ErrAIKeyRequired):writeError(w,http.StatusBadRequest,"请先填写当前机器人的 AI API Key")
+	case errors.Is(err,bots.ErrAIConfigNotFound):writeError(w,http.StatusNotFound,"请先保存当前机器人的 AI 服务商和密钥")
+	case errors.Is(err,bots.ErrAIProviderUnavailable):writeError(w,http.StatusBadGateway,"AI 服务商暂时无法返回模型列表，请检查密钥或稍后重试")
+	default:h.logger.Error("Bot AI configuration request failed","error",err);writeError(w,http.StatusInternalServerError,"Bot AI 配置操作失败")
+	}
+}
 func (h *Handler) addBot(w http.ResponseWriter,r *http.Request){
 	if !h.botServicesReady(w){return}
 	user,ok:=h.currentUser(w,r);if !ok{return}
