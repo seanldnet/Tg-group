@@ -46,7 +46,7 @@ function ruleLabel(type: RuleType) {
 export default function GroupRulesPage({ groupID }: { groupID: string }) {
   const [items, setItems] = useState<TelegramGroupRule[]>([])
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState(false)\n  const [deletingID, setDeletingID] = useState("")
   const [error, setError] = useState("")
   const [editingID, setEditingID] = useState("")
   const [ruleType, setRuleType] = useState<RuleType>("keyword_filter")
@@ -115,11 +115,11 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
       setError(cause instanceof Error ? cause.message : "规则配置 JSON 格式错误")
       return
     }
-    const input: TelegramGroupRuleInput = {
+    const parsedPriority = Number(priority)\n    if (!name.trim()) {\n      setError("请输入规则名称。")\n      return\n    }\n    if (!Number.isInteger(parsedPriority) || parsedPriority < 0 || parsedPriority > 1000) {\n      setError("优先级必须为 0–1000 的整数。")\n      return\n    }\n    const input: TelegramGroupRuleInput = {
       rule_type: ruleType,
       name: name.trim(),
       enabled,
-      priority: Number(priority),
+      priority: parsedPriority,
       config,
     }
     setSaving(true)
@@ -181,7 +181,7 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button size="sm" variant="outline" onClick={() => startEdit(item)}>编辑</Button>
-                    <Button size="sm" variant="ghost" onClick={() => void removeRule(item)}><Trash2 className="size-4" /></Button>
+                    <Button size="sm" variant="ghost" disabled={saving || deletingID !== ""} onClick={() => void removeRule(item)}><Trash2 className="size-4" /></Button>
                   </div>
                 </div>
               ))}
@@ -219,7 +219,7 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
                 <p className="text-xs text-muted-foreground">填写规则内容并保存即可生效。</p>
               </div>
               <div className="flex gap-2">
-                <Button onClick={() => void submit()} disabled={saving || !name.trim()}><Save className="mr-2 size-4" />{saving ? "保存中..." : editing ? "保存修改" : <><Plus className="mr-2 size-4" />创建规则</>}</Button>
+                <Button onClick={() => void submit()} disabled={saving || deletingID !== "" || !name.trim()}><Save className="mr-2 size-4" />{saving ? "保存中..." : editing ? "保存修改" : <><Plus className="mr-2 size-4" />创建规则</>}</Button>
                 {editing && <Button variant="outline" onClick={resetForm}>取消编辑</Button>}
               </div>
             </CardContent>
