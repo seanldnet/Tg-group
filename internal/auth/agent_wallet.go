@@ -282,3 +282,36 @@ func (s *Service) ListAgentUpgradeOrders(ctx context.Context,userID string,limit
 	if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate agent upgrade orders: %w",err)}
 	return items,total,nil
 }
+
+
+// AdminAgent is a read-only platform-wide view of an existing agent profile.
+type AdminAgent struct {
+ UserID string `json:"user_id"`
+ Email string `json:"email"`
+ DisplayName string `json:"display_name"`
+ Role string `json:"role"`
+ Status string `json:"status"`
+ LevelID string `json:"level_id"`
+ LevelCode string `json:"level_code"`
+ LevelName string `json:"level_name"`
+ ParentUserID *string `json:"parent_user_id"`
+ ParentEmail string `json:"parent_email"`
+ DirectChildren int64 `json:"direct_children"`
+ WalletBalanceUSDT int64 `json:"wallet_balance_usdt"`
+ CreatedAt time.Time `json:"created_at"`
+}
+
+func (s *Service) ListAdminAgents(ctx context.Context, search string, limit, offset int) ([]AdminAgent, int64, error) {
+ search = strings.TrimSpace(search)
+ if len(search) > 120 { search = search[:120] }
+ if limit < 1 || limit > 100 { limit = 25 }; if offset < 0 { offset = 0 }
+ where := "WHERE ($1 = '' OR u.email ILIKE '%' || $1 || '%' OR u.display_name ILIKE '%' || $1 || '%' OR u.id::text ILIKE '%' || $1 || '%' OR l.name ILIKE '%' || $1 || '%' OR l.code ILIKE '%' || $1 || '%' OR COALESCE(parent.email,'') ILIKE '%' || $1 || '%')"
+ var total int64
+ if err := s.pool.QueryRow(ctx, "SELECT count(*) FROM agent_profiles p JOIN users u ON u.id=p.user_id JOIN agent_levels l ON l.id=p.level_id LEFT JOIN users parent ON parent.id=p.parent_user_id "+where, search).Scan(&total); err != nil { return nil,0,fmt.Errorf("count platform agents: %w",err) }
+ query := "SELECT u.id::text,u.email,u.display_name,u.role,u.status,l.id::text,l.code,l.name,p.parent_user_id::text,COALESCE(parent.email,''),(SELECT count(*) FROM agent_profiles child WHERE child.parent_user_id=p.user_id),COALESCE(w.balance_usdt,0),p.created_at FROM agent_profiles p JOIN users u ON u.id=p.user_id JOIN agent_levels l ON l.id=p.level_id LEFT JOIN users parent ON parent.id=p.parent_user_id LEFT JOIN wallet_accounts w ON w.user_id=p.user_id "+where+" ORDER BY p.created_at DESC,p.user_id LIMIT $2 OFFSET $3"
+ rows,err:=s.pool.Query(ctx,query,search,limit,offset);if err!=nil{return nil,0,fmt.Errorf("list platform agents: %w",err)};defer rows.Close()
+ items:=make([]AdminAgent,0)
+ for rows.Next(){var item AdminAgent;if err:=rows.Scan(&item.UserID,&item.Email,&item.DisplayName,&item.Role,&item.Status,&item.LevelID,&item.LevelCode,&item.LevelName,&item.ParentUserID,&item.ParentEmail,&item.DirectChildren,&item.WalletBalanceUSDT,&item.CreatedAt);err!=nil{return nil,0,fmt.Errorf("scan platform agent: %w",err)};items=append(items,item)}
+ if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate platform agents: %w",err)}
+ return items,total,nil
+}
