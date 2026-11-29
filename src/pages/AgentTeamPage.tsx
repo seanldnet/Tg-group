@@ -25,6 +25,7 @@ export default function AgentTeamPage(){
   finally{if(requestID===requestSequence.current)setLoading(false)}
  },[offset,appliedSearch])
  useEffect(()=>{void load(0,"")},[])
+ useEffect(()=>()=>{requestSequence.current+=1},[])
  async function submitSearch(){const value=search.trim();setAppliedSearch(value);await load(0,value)}
  return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
   <div className="flex flex-wrap items-end justify-between gap-3"><div><Badge variant="secondary" className="mb-3">业务管理</Badge><h1 className="text-3xl font-semibold tracking-tight">代理团队</h1><p className="mt-2 text-sm text-muted-foreground">查看当前代理账号直接发展的下级代理。数据范围仅限直属下级，不包含其他代理的私有钱包和财务信息。</p></div><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className={"mr-2 size-4 "+(loading?"animate-spin":"")}/>刷新</Button></div>
