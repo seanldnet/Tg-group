@@ -93,3 +93,23 @@ func (s *Service) ListTenantAuditLogs(ctx context.Context, tenantID, search stri
  if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate tenant audit logs: %w",err)}
  return items,total,nil
 }
+
+
+type AdminAuditLog struct {
+ TenantAuditLog
+ TenantID string `json:"tenant_id"`
+ TenantName string `json:"tenant_name"`
+}
+
+func (s *Service) ListAdminAuditLogs(ctx context.Context, search string, limit, offset int) ([]AdminAuditLog, int64, error) {
+ search=strings.TrimSpace(search);if len(search)>120{search=search[:120]};if limit<1||limit>100{limit=25};if offset<0{offset=0}
+ where:="WHERE ($1='' OR a.action ILIKE '%'||$1||'%' OR a.resource_type ILIKE '%'||$1||'%' OR a.resource_id ILIKE '%'||$1||'%' OR COALESCE(u.email,'') ILIKE '%'||$1||'%' OR COALESCE(u.display_name,'') ILIKE '%'||$1||'%' OR COALESCE(t.name,'') ILIKE '%'||$1||'%')"
+ var total int64
+ if err:=s.pool.QueryRow(ctx,`SELECT count(*) FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id LEFT JOIN tenants t ON t.id=a.tenant_id `+where,search).Scan(&total);err!=nil{return nil,0,fmt.Errorf("count platform audit logs: %w",err)}
+ rows,err:=s.pool.Query(ctx,`SELECT a.id,a.actor_user_id::text,COALESCE(u.email,''),COALESCE(u.display_name,''),a.action,a.resource_type,a.resource_id,a.metadata,COALESCE(a.ip_address::text,''),a.created_at,COALESCE(a.tenant_id::text,''),COALESCE(t.name,'') FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id LEFT JOIN tenants t ON t.id=a.tenant_id `+where+` ORDER BY a.created_at DESC,a.id DESC LIMIT $2 OFFSET $3`,search,limit,offset)
+ if err!=nil{return nil,0,fmt.Errorf("list platform audit logs: %w",err)};defer rows.Close()
+ items:=make([]AdminAuditLog,0)
+ for rows.Next(){var item AdminAuditLog;if err:=rows.Scan(&item.ID,&item.ActorUserID,&item.ActorEmail,&item.ActorDisplayName,&item.Action,&item.ResourceType,&item.ResourceID,&item.Metadata,&item.IPAddress,&item.CreatedAt,&item.TenantID,&item.TenantName);err!=nil{return nil,0,fmt.Errorf("scan platform audit log: %w",err)};items=append(items,item)}
+ if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate platform audit logs: %w",err)}
+ return items,total,nil
+}
