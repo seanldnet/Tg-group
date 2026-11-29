@@ -20,6 +20,12 @@ const actionLabels: Record<string, string> = {
   leave_notice: "离群通知",
 }
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function statusVariant(status: TelegramGroupRuleEvent["status"]) {
   if (status === "succeeded") return "secondary" as const
   if (status === "failed") return "destructive" as const
@@ -73,7 +79,9 @@ export default function GroupRuleEventsPage({ groupID }: { groupID: string }) {
             <CardDescription>包含删除消息、入群欢迎和离群通知；失败或跳过时会显示原因。</CardDescription>
           </CardHeader>
           <CardContent>
-            {loading ? <p className="py-10 text-center text-sm text-muted-foreground">正在加载...</p> : items.length === 0 ? (
+            {loading ? <p className="py-10 text-center text-sm text-muted-foreground">正在加载...</p> : items.length === 0 && error ? (
+              <div className="flex flex-col items-center gap-3 py-10 text-center"><p className="text-sm text-destructive">规则执行记录读取失败。</p><Button variant="outline" onClick={() => void refresh()}>重试</Button></div>
+            ) : items.length === 0 ? (
               <p className="py-10 text-center text-sm text-muted-foreground">暂时没有规则执行记录。请确认规则已启用，且 Bot 能收到群组更新。</p>
             ) : (
               <div className="overflow-x-auto">
@@ -91,7 +99,7 @@ export default function GroupRuleEventsPage({ groupID }: { groupID: string }) {
                   <TableBody>
                     {items.map((item) => (
                       <TableRow key={item.id}>
-                        <TableCell className="whitespace-nowrap text-xs">{new Date(item.created_at).toLocaleString()}</TableCell>
+                        <TableCell className="whitespace-nowrap text-xs">{formatDate(item.created_at)}</TableCell>
                         <TableCell className="whitespace-nowrap">{actionLabels[item.action] ?? item.action}</TableCell>
                         <TableCell><Badge variant={statusVariant(item.status)}>{statusLabel(item.status)}</Badge></TableCell>
                         <TableCell className="font-mono text-xs">{item.telegram_user_id || "—"}</TableCell>
