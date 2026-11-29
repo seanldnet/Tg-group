@@ -661,3 +661,8 @@
 - [x] 修复 `src/components/DashboardLayout.tsx` 中 `Crown` 图标仍被导航项引用、但 import 被误删导致的 TypeScript TS2304 构建失败。
 - [ ] 以修复提交对应的 GitHub Actions CI 结果为准；修复前最新提交 `243284d7` 的前端 Build 失败，Go test/vet 成功。
 - [ ] 继续将通用工作区占位页逐项替换为真实 API 页面；优先核对代理 API 密钥与数据统计的数据源、权限和审计模型，不以静态表格冒充交付。
+
+
+## 2026-11-30（代理等级旧链接兼容）
+- [x] 将历史路径 `/dashboard/agents/levels` 兼容映射到用户自己的代理中心，避免旧书签再次进入已移除的通用占位页。
+- [x] 保持平台代理等级配置仅由 `/dashboard/admin/agent-levels` 管理，普通代理不会被导向管理员目录。
