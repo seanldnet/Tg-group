@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from "react"
+import {useCallback,useEffect,useRef,useState} from "react"
 import {ArrowLeft,RefreshCw,Send} from "lucide-react"
 import {listBotSponsorDeliveries,type BotSponsorDelivery} from "@/lib/api"
 import {Badge} from "@/components/ui/badge"
@@ -13,7 +13,8 @@ export default function BotSponsorDeliveriesPage({botID,sponsorID,sponsorName}:{
  const [offset,setOffset]=useState(0)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState("")
- const load=useCallback(async(nextOffset=offset)=>{setLoading(true);setError("");try{const result=await listBotSponsorDeliveries(botID,sponsorID,limit,nextOffset);setItems(result.items);setTotal(result.total);setOffset(nextOffset)}catch(cause){setError(cause instanceof Error?cause.message:"读取赞助商发送记录失败")}finally{setLoading(false)}},[botID,sponsorID,offset])
+ const requestSequence=useRef(0)
+ const load=useCallback(async(nextOffset=offset)=>{const requestID=++requestSequence.current;setLoading(true);setError("");try{const result=await listBotSponsorDeliveries(botID,sponsorID,limit,nextOffset);if(requestID!==requestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(nextOffset)}catch(cause){if(requestID===requestSequence.current)setError(cause instanceof Error?cause.message:"读取赞助商发送记录失败")}finally{if(requestID===requestSequence.current)setLoading(false)}},[botID,sponsorID,offset])
  useEffect(()=>{void load(0)},[botID,sponsorID])
  const triggerLabel=(value:string)=>value==="schedule"?"定时推送":value==="join"?"新成员入群":"群聊沉寂"
  return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
