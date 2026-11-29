@@ -2,6 +2,7 @@ package telegramruntime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
