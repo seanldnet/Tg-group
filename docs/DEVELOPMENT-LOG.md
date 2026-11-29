@@ -1331,3 +1331,12 @@
 - 新增 `/dashboard/bots/:botID/settings` 机器人独立设置工作区入口，Bot 列表增加“设置管理”；展示当前 Bot 管理的群组入口。
 - 当前阶段只交付配置保存与模型发现；AI 实际对话/审核运行时、问答、赞助商、自动化功能仍需后续接入，不能宣称已完成。
 - 同步 `internal/database/migrations` 与根目录 `migrations` 的 000025 up/down 文件。
+
+
+## 2026-11-30：机器人赞助商配置工作区第一阶段
+- 新增 migration 000026 `telegram_bot_sponsors`，按租户和 Bot 保存多条赞助商内容，可选限定该 Bot 管理的群组。
+- 新增赞助商 CRUD API，服务端验证 Bot 与群组归属、内容长度、HTTPS 媒体/链接、触发组合、推送间隔、沉寂阈值和冷却范围；所有创建/更新/删除写审计日志。
+- 将赞助商表单和列表整合进 `/dashboard/bots/:botID/settings`，支持定时、新成员入群、群聊沉寂触发设置。
+- 从全局导航移除群组、AI、赞助商和定时任务等机器人功能入口；旧 AI/赞助商/任务入口统一回到 Bot 选择页，用户从具体 Bot 进入设置。
+- 当前仅完成配置 CRUD，Telegram 实际发送与调度 worker 尚未实现，页面明确提示这一边界。
+- 同步 `internal/database/migrations` 与根目录 `migrations` 的 000026 up/down 文件。
