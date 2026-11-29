@@ -28,7 +28,12 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-function formatDate(value: string) {\n  const date = new Date(value)\n  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()\n}\n\nfunction groupTypeLabel(type: TelegramGroup["chat_type"]) {
+function formatDate(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
+function groupTypeLabel(type: TelegramGroup["chat_type"]) {
   if (type === "supergroup") return "超级群组"
   if (type === "channel") return "频道"
   return "普通群组"
@@ -130,6 +135,11 @@ export default function GroupsPage() {
             </div>
             {loading ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载群组列表...</p>
+            ) : items.length === 0 && error ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <p className="text-sm text-destructive">群组列表暂时无法读取，请检查连接后重试。</p>
+                <Button variant="outline" onClick={() => void refresh(true)} disabled={refreshing}>重试加载</Button>
+              </div>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
                 <Hash className="size-9 text-muted-foreground/60" />
