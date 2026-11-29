@@ -413,6 +413,7 @@ export default function App() {
       "/dashboard": "管理中心｜TG-Group",
       "/dashboard/payments": "USDT 充值与支付｜TG-Group",
       "/dashboard/tasks": "定时任务｜TG-Group",
+      "/dashboard/agents/levels": "代理中心｜TG-Group",
     }
     document.title = titles[pathname] || (pathname.startsWith("/dashboard/") ? "业务工作台｜TG-Group" : "页面不存在｜TG-Group")
   }, [pathname])
@@ -439,6 +440,7 @@ export default function App() {
   else if (pathname === "/dashboard/account/profile") page = <PersonalCenterPage />
   else if (pathname === "/dashboard/account/agent") page = <AgentCenterPage />
   else if (pathname === "/dashboard/agents") page = <AgentTeamPage />
+  else if (pathname === "/dashboard/agents/levels") page = <AgentCenterPage />
   else if (pathname === "/dashboard/account/links") page = <AccountLinksPage />
   else if (pathname === "/dashboard/security/password") page = <SecurityPage section="password" />
   else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
