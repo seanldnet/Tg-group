@@ -28,6 +28,7 @@ import AccountLinksPage from "@/pages/AccountLinksPage"
 import BotsPage from "@/pages/BotsPage"
 import BotWorkspacePage from "@/pages/BotWorkspacePage"
 import BotSponsorsPage from "@/pages/BotSponsorsPage"
+import AIOverviewPage from "@/pages/AIOverviewPage"
 import BotSponsorDeliveriesPage from "@/pages/BotSponsorDeliveriesPage"
 import GroupsPage from "@/pages/GroupsPage"
 import GroupEventsPage from "@/pages/GroupEventsPage"
@@ -455,7 +456,8 @@ export default function App() {
   else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
   else if (pathname === "/dashboard/bots") page = <BotsPage />
   else if (pathname === "/dashboard/bot-sponsors") page = <BotSponsorsPage />
-  else if (["/dashboard/ai", "/dashboard/admin/ai"].includes(pathname)) page = <UnderDevelopmentPage pathname={pathname} />
+  else if (pathname === "/dashboard/ai") page = <AIOverviewPage />
+  else if (pathname === "/dashboard/admin/ai") page = <UnderDevelopmentPage pathname={pathname} />
   else if (pathname === "/dashboard/tasks") page = <ScheduledTasksPage />
   else if (pathname === "/dashboard/agents/commissions") page = <CommissionsPage />
   else if (pathname === "/dashboard/agents/api-keys") page = <AgentAPIKeysPage />
