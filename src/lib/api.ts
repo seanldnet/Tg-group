@@ -1020,3 +1020,10 @@ export function listAdminAgents(search = "", limit = 25, offset = 0) {
  const params = new URLSearchParams({limit:String(limit),offset:String(offset)}); if(search.trim()) params.set("search",search.trim())
  return request<{items:AdminAgent[];total:number;limit:number;offset:number}>(`/api/v1/admin/agents?${params.toString()}`,{headers:authenticatedHeaders()})
 }
+
+
+export type AgentTeamMember = { user_id:string; email:string; display_name:string; account_status:string; level_name:string; agent_status:string; created_at:string }
+export function listAgentTeam(search = "", limit = 20, offset = 0) {
+ const params=new URLSearchParams({limit:String(limit),offset:String(offset)});if(search.trim())params.set("search",search.trim())
+ return request<{items:AgentTeamMember[];total:number;limit:number;offset:number}>(`/api/v1/account/agent/team?${params.toString()}`,{headers:authenticatedHeaders()})
+}
