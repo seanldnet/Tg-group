@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,6 +13,7 @@ const taskTypes = [
 ]
 
 export default function ScheduledTasksPage({ botID }: { botID?: string }) {
+  useEffect(() => { document.title = "定时任务｜TG-Group" }, [])
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="space-y-2">
