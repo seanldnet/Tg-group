@@ -1027,3 +1027,7 @@ export function listAgentTeam(search = "", limit = 20, offset = 0) {
  const params=new URLSearchParams({limit:String(limit),offset:String(offset)});if(search.trim())params.set("search",search.trim())
  return request<{items:AgentTeamMember[];total:number;limit:number;offset:number}>(`/api/v1/account/agent/team?${params.toString()}`,{headers:authenticatedHeaders()})
 }
+
+
+export type TenantAuditLog = { id:number; actor_user_id:string|null; actor_email:string; actor_display_name:string; action:string; resource_type:string; resource_id:string; metadata:Record<string,unknown>; ip_address:string; created_at:string }
+export function listTenantAuditLogs(search="",limit=25,offset=0){const params=new URLSearchParams({limit:String(limit),offset:String(offset)});if(search.trim())params.set("search",search.trim());return request<{items:TenantAuditLog[];total:number;limit:number;offset:number}>(`/api/v1/audit?${params.toString()}`,{headers:authenticatedHeaders()})}

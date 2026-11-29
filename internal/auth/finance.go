@@ -66,3 +66,30 @@ func (s *Service) ListAdminWalletLedger(ctx context.Context,entryType,query stri
 	if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate platform wallet ledger: %w",err)}
 	return items,total,nil
 }
+
+
+type TenantAuditLog struct {
+ ID int64 `json:"id"`
+ ActorUserID *string `json:"actor_user_id"`
+ ActorEmail string `json:"actor_email"`
+ ActorDisplayName string `json:"actor_display_name"`
+ Action string `json:"action"`
+ ResourceType string `json:"resource_type"`
+ ResourceID string `json:"resource_id"`
+ Metadata map[string]any `json:"metadata"`
+ IPAddress string `json:"ip_address"`
+ CreatedAt time.Time `json:"created_at"`
+}
+
+func (s *Service) ListTenantAuditLogs(ctx context.Context, tenantID, search string, limit, offset int) ([]TenantAuditLog, int64, error) {
+ search=strings.TrimSpace(search);if len(search)>120{search=search[:120]};if limit<1||limit>100{limit=25};if offset<0{offset=0}
+ where:="WHERE a.tenant_id=$1 AND ($2='' OR a.action ILIKE '%'||$2||'%' OR a.resource_type ILIKE '%'||$2||'%' OR a.resource_id ILIKE '%'||$2||'%' OR COALESCE(u.email,'') ILIKE '%'||$2||'%' OR COALESCE(u.display_name,'') ILIKE '%'||$2||'%')"
+ var total int64
+ if err:=s.pool.QueryRow(ctx,`SELECT count(*) FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id `+where,tenantID,search).Scan(&total);err!=nil{return nil,0,fmt.Errorf("count tenant audit logs: %w",err)}
+ rows,err:=s.pool.Query(ctx,`SELECT a.id,a.actor_user_id::text,COALESCE(u.email,''),COALESCE(u.display_name,''),a.action,a.resource_type,a.resource_id,a.metadata,COALESCE(a.ip_address::text,''),a.created_at FROM audit_logs a LEFT JOIN users u ON u.id=a.actor_user_id `+where+` ORDER BY a.created_at DESC,a.id DESC LIMIT $3 OFFSET $4`,tenantID,search,limit,offset)
+ if err!=nil{return nil,0,fmt.Errorf("list tenant audit logs: %w",err)};defer rows.Close()
+ items:=make([]TenantAuditLog,0)
+ for rows.Next(){var item TenantAuditLog;if err:=rows.Scan(&item.ID,&item.ActorUserID,&item.ActorEmail,&item.ActorDisplayName,&item.Action,&item.ResourceType,&item.ResourceID,&item.Metadata,&item.IPAddress,&item.CreatedAt);err!=nil{return nil,0,fmt.Errorf("scan tenant audit log: %w",err)};items=append(items,item)}
+ if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate tenant audit logs: %w",err)}
+ return items,total,nil
+}

@@ -45,6 +45,7 @@ import OrdersPage from "@/pages/OrdersPage"
 import LicensesPage from "@/pages/LicensesPage"
 import NotFoundPage from "@/pages/NotFoundPage"
 import AdminFinancePage from "@/pages/AdminFinancePage"
+import TenantAuditPage from "@/pages/TenantAuditPage"
 import FinanceOverviewPage from "@/pages/FinanceOverviewPage"
 import AdminOrdersPage from "@/pages/AdminOrdersPage"
 import AdminLicensesPage from "@/pages/AdminLicensesPage"
@@ -424,6 +425,7 @@ export default function App() {
   else if (pathname === "/dashboard/orders") page = <OrdersPage />
   else if (pathname === "/dashboard/licenses") page = <LicensesPage />
   else if (pathname === "/dashboard/finance") page = <FinanceOverviewPage />
+  else if (pathname === "/dashboard/audit") page = <TenantAuditPage />
   else if (pathname === "/dashboard/admin/plans") page = <PlanCatalogPage admin />
   else if (pathname === "/dashboard/admin/orders") page = <AdminOrdersPage />
   else if (pathname === "/dashboard/admin/licenses") page = <AdminLicensesPage />
