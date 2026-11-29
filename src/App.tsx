@@ -37,6 +37,9 @@ import GroupQAPage from "@/pages/GroupQAPage"
 import GroupRuleEventsPage from "@/pages/GroupRuleEventsPage"
 import PersonalCenterPage from "@/pages/PersonalCenterPage"
 import BusinessWorkspacePage from "@/pages/BusinessWorkspacePage"
+import CommissionsPage from "@/pages/CommissionsPage"
+import AgentAPIKeysPage from "@/pages/AgentAPIKeysPage"
+import ScheduledTasksPage from "@/pages/ScheduledTasksPage"
 import AnalyticsPage from "@/pages/AnalyticsPage"
 import AgentCenterPage from "@/pages/AgentCenterPage"
 import AgentTeamPage from "@/pages/AgentTeamPage"
@@ -448,7 +451,9 @@ export default function App() {
   else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
   else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
   else if (pathname === "/dashboard/bots" || ["/dashboard/ai","/dashboard/admin/ai","/dashboard/bot-sponsors"].includes(pathname)) page = <BotsPage />
-  else if (pathname === "/dashboard/tasks") page = <BusinessWorkspacePage pathname={pathname} />
+  else if (pathname === "/dashboard/tasks") page = <ScheduledTasksPage />
+  else if (pathname === "/dashboard/agents/commissions") page = <CommissionsPage />
+  else if (pathname === "/dashboard/agents/api-keys") page = <AgentAPIKeysPage />
   else if (pathname === "/dashboard/analytics") page = <AnalyticsPage />
   else if (pathname === "/dashboard/groups") page = <GroupsPage />
   else {
