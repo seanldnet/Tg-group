@@ -47,6 +47,7 @@ export default function AgentCenterPage() {
   const [upgradeMessage, setUpgradeMessage] = useState("")
   const upgradeKeys = useRef<Record<string, string>>({})
   const loadRequestSequence = useRef(0)
+  const historyRequestSequence = useRef<Record<"recharge" | "upgrade" | "ledger", number>>({ recharge: 0, upgrade: 0, ledger: 0 })
 
   const load = useCallback(async () => {
     const requestID = ++loadRequestSequence.current
@@ -80,30 +81,34 @@ export default function AgentCenterPage() {
   }, [])
 
   async function loadHistory(kind: "recharge" | "upgrade" | "ledger", targetPage: number) {
+    const requestID = ++historyRequestSequence.current[kind]
     setHistoryLoading(kind)
     setHistoryError("")
     try {
       if (kind === "recharge") {
         const result = await listWalletRecharges(10, targetPage * 10)
+        if (requestID !== historyRequestSequence.current[kind]) return
         setRechargeOrders(result.items)
         setRechargeTotal(result.total)
         setRechargePage(targetPage)
         setRechargeLoadError("")
       } else if (kind === "upgrade") {
         const result = await listAgentUpgradeOrders(10, targetPage * 10)
+        if (requestID !== historyRequestSequence.current[kind]) return
         setUpgradeOrders(result.items)
         setUpgradeOrderTotal(result.total)
         setUpgradePage(targetPage)
       } else {
         const result = await listWalletLedger(20, targetPage * 20)
+        if (requestID !== historyRequestSequence.current[kind]) return
         setLedger(result.items)
         setLedgerTotal(result.total)
         setLedgerPage(targetPage)
       }
     } catch (err) {
-      setHistoryError(err instanceof Error ? err.message : "读取账户历史记录失败")
+      if (requestID === historyRequestSequence.current[kind]) setHistoryError(err instanceof Error ? err.message : "读取账户历史记录失败")
     } finally {
-      setHistoryLoading("")
+      if (requestID === historyRequestSequence.current[kind]) setHistoryLoading("")
     }
   }
 
