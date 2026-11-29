@@ -452,15 +452,15 @@ export default function App() {
       "/dashboard/groups": "群组管理｜TG-Group",
     }
     const dynamicTitles: Array<[RegExp, string]> = [
-      [/^\\/dashboard\\/groups\\/[0-9a-f-]+\\/events$/i, "群消息日志｜TG-Group"],
-      [/^\\/dashboard\\/groups\\/[0-9a-f-]+\\/members$/i, "群成员管理｜TG-Group"],
-      [/^\\/dashboard\\/groups\\/[0-9a-f-]+\\/member-lists$/i, "成员名单｜TG-Group"],
-      [/^\\/dashboard\\/groups\\/[0-9a-f-]+\\/qa$/i, "自动问答｜TG-Group"],
-      [/^\\/dashboard\\/groups\\/[0-9a-f-]+\\/rules$/i, "群组规则｜TG-Group"],
-      [/^\\/dashboard\\/groups\\/[0-9a-f-]+\\/rule-events$/i, "规则执行记录｜TG-Group"],
-      [/^\\/dashboard\\/bots\\/[0-9a-f-]+\\/settings$/i, "机器人设置｜TG-Group"],
-      [/^\\/dashboard\\/bots\\/[0-9a-f-]+\\/tasks$/i, "机器人定时任务｜TG-Group"],
-      [/^\\/dashboard\\/bots\\/[0-9a-f-]+\\/sponsors\\/[0-9a-f-]+\\/deliveries$/i, "赞助商发送记录｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/events$/i, "群消息日志｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/members$/i, "群成员管理｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/member-lists$/i, "成员名单｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/qa$/i, "自动问答｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/rules$/i, "群组规则｜TG-Group"],
+      [/^\/dashboard\/groups\/[0-9a-f-]+\/rule-events$/i, "规则执行记录｜TG-Group"],
+      [/^\/dashboard\/bots\/[0-9a-f-]+\/settings$/i, "机器人设置｜TG-Group"],
+      [/^\/dashboard\/bots\/[0-9a-f-]+\/tasks$/i, "机器人定时任务｜TG-Group"],
+      [/^\/dashboard\/bots\/[0-9a-f-]+\/sponsors\/[0-9a-f-]+\/deliveries$/i, "赞助商发送记录｜TG-Group"],
     ]
     const dynamicTitle = dynamicTitles.find(([pattern]) => pattern.test(pathname))?.[1]
     document.title = titles[pathname] || dynamicTitle || "页面不存在｜TG-Group"
