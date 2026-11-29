@@ -1,6 +1,6 @@
 import { useCallback,useEffect,useState } from "react"
 import { ArrowLeft,Bot,BrainCircuit,Loader2,RefreshCw,Save,ShieldCheck,Users } from "lucide-react"
-import { botAIProviders,createBotSponsor,deleteBotSponsor,getBotAIConfig,listBotAIModels,listBotSponsors,listBots,listGroups,saveBotAIConfig,updateBotSponsor,type BotAIConfig,type BotAIModel,type BotSponsor,type BotSponsorInput,type TelegramBot,type TelegramGroup } from "@/lib/api"
+import { botAIProviders,createBotSponsor,createBotTask,deleteBotSponsor,deleteBotTask,getBotAIConfig,listBotAIModels,listBotSponsors,listBotTasks,listBots,listGroups,saveBotAIConfig,updateBotSponsor,updateBotTask,type BotAIConfig,type BotAIModel,type BotSponsor,type BotSponsorInput,type BotTask,type BotTaskInput,type TelegramBot,type TelegramGroup } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/components/ui/card"
@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 
+const emptyTask=():BotTaskInput=>({group_id:"",name:"",task_type:"scheduled_message",message_text:"",interval_minutes:1440,enabled:true})
 const emptySponsor=():BotSponsorInput=>({group_id:"",name:"",content:"",media_url:"",button_text:"",button_url:"",enabled:true,trigger_schedule:false,interval_minutes:1440,trigger_on_join:true,trigger_on_idle:false,idle_minutes:60,cooldown_minutes:60,priority:100})
 
 export default function BotWorkspacePage({botID}:{botID:string}){
@@ -16,6 +17,10 @@ export default function BotWorkspacePage({botID}:{botID:string}){
  const [groups,setGroups]=useState<TelegramGroup[]>([])
  const [config,setConfig]=useState<BotAIConfig|null>(null)
  const [sponsors,setSponsors]=useState<BotSponsor[]>([])
+ const [tasks,setTasks]=useState<BotTask[]>([])
+ const [taskDraft,setTaskDraft]=useState<BotTaskInput>(emptyTask())
+ const [editingTaskID,setEditingTaskID]=useState("")
+ const [savingTask,setSavingTask]=useState(false)
  const [sponsorDraft,setSponsorDraft]=useState<BotSponsorInput>(emptySponsor())
  const [editingSponsorID,setEditingSponsorID]=useState("")
  const [savingSponsor,setSavingSponsor]=useState(false)
@@ -32,11 +37,11 @@ export default function BotWorkspacePage({botID}:{botID:string}){
  const load=useCallback(async()=>{
   setLoading(true);setError("")
   try{
-   const [botsResponse,groupsResponse,aiConfig,sponsorResponse]=await Promise.all([listBots(),listGroups(),getBotAIConfig(botID),listBotSponsors(botID)])
+   const [botsResponse,groupsResponse,aiConfig,sponsorResponse,taskResponse]=await Promise.all([listBots(),listGroups(),getBotAIConfig(botID),listBotSponsors(botID),listBotTasks(botID)])
    const current=botsResponse.items.find(item=>item.id===botID)
    if(!current)throw new Error("当前机器人不存在或无权访问")
    setBot(current);setGroups(groupsResponse.items.filter(group=>group.bot_id===botID))
-   setSponsors(sponsorResponse.items);setConfig(aiConfig);setProvider(aiConfig.provider||"openai");setModel(aiConfig.model||"");setEnabled(aiConfig.enabled);if(aiConfig.key_configured){try{const available=await listBotAIModels(botID);setModels(available.items)}catch{setModels([])}}
+   setSponsors(sponsorResponse.items);setTasks(taskResponse.items);setConfig(aiConfig);setProvider(aiConfig.provider||"openai");setModel(aiConfig.model||"");setEnabled(aiConfig.enabled);if(aiConfig.key_configured){try{const available=await listBotAIModels(botID);setModels(available.items)}catch{setModels([])}}
   }catch(cause){setError(cause instanceof Error?cause.message:"读取机器人设置失败")}
   finally{setLoading(false)}
  },[botID])
@@ -71,6 +76,25 @@ export default function BotWorkspacePage({botID}:{botID:string}){
  }
  function editSponsor(item:BotSponsor){
   setEditingSponsorID(item.id);setSponsorDraft({group_id:item.group_id||"",name:item.name,content:item.content,media_url:item.media_url,button_text:item.button_text,button_url:item.button_url,enabled:item.enabled,trigger_schedule:item.trigger_schedule,interval_minutes:item.interval_minutes,trigger_on_join:item.trigger_on_join,trigger_on_idle:item.trigger_on_idle,idle_minutes:item.idle_minutes,cooldown_minutes:item.cooldown_minutes,priority:item.priority})
+ }
+ async function saveTask(){
+  setSavingTask(true);setError("");setNotice("")
+  try{
+   if(editingTaskID){await updateBotTask(botID,editingTaskID,taskDraft);setNotice("定时任务已更新")}
+   else{await createBotTask(botID,taskDraft);setNotice("定时任务已创建")}
+   setEditingTaskID("");setTaskDraft(emptyTask());const result=await listBotTasks(botID);setTasks(result.items)
+  }catch(cause){setError(cause instanceof Error?cause.message:"保存定时任务失败")}
+  finally{setSavingTask(false)}
+ }
+ async function removeTask(id:string){
+  if(!window.confirm("确定删除这项定时任务吗？"))return
+  setSavingTask(true);setError("")
+  try{await deleteBotTask(botID,id);setTasks(current=>current.filter(item=>item.id!==id));if(editingTaskID===id){setEditingTaskID("");setTaskDraft(emptyTask())}setNotice("定时任务已删除")}
+  catch(cause){setError(cause instanceof Error?cause.message:"删除定时任务失败")}
+  finally{setSavingTask(false)}
+ }
+ function editTask(item:BotTask){
+  setEditingTaskID(item.id);setTaskDraft({group_id:item.group_id||"",name:item.name,task_type:item.task_type,message_text:item.message_text,interval_minutes:item.interval_minutes,enabled:item.enabled})
  }
  async function save(){
   setSaving(true);setError("");setNotice("")
@@ -108,6 +132,14 @@ export default function BotWorkspacePage({botID}:{botID:string}){
     </div>
     <div className="space-y-3 border-t pt-4"><div className="font-medium">已配置赞助商（{sponsors.length}）</div>{sponsors.length===0?<p className="py-5 text-center text-sm text-muted-foreground">当前机器人还没有赞助商配置。</p>:sponsors.map(item=><div key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{item.name}</span><Badge variant={item.enabled?"default":"secondary"}>{item.enabled?"已启用":"已停用"}</Badge></div><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.content}</p><p className="mt-2 text-xs text-muted-foreground">{[item.trigger_schedule?"定时":null,item.trigger_on_join?"新成员入群":null,item.trigger_on_idle?"群聊沉寂":null].filter(Boolean).join(" · ")} · 冷却 {item.cooldown_minutes} 分钟</p></div><div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><a href={`/dashboard/bots/${botID}/sponsors/${item.id}/deliveries`}>发送记录</a></Button><Button size="sm" variant="outline" onClick={()=>editSponsor(item)} disabled={savingSponsor}>编辑</Button><Button size="sm" variant="destructive" onClick={()=>void removeSponsor(item.id)} disabled={savingSponsor}>删除</Button></div></div>)}</div>
     <p className="text-xs text-muted-foreground">赞助商配置按机器人隔离；满足触发条件后由该机器人的 Telegram worker 执行发送，具体结果可在发送记录中查看。</p>
+   </CardContent></Card>
+   <Card><CardHeader><div className="flex items-center gap-3"><RefreshCw className="size-5 text-primary"/><div><CardTitle>自动化与定时任务</CardTitle><CardDescription>为当前机器人创建周期性群公告，可投放到该机器人管理的全部群组或指定群组。</CardDescription></div></div></CardHeader><CardContent className="space-y-5">
+    <div className="grid gap-3 md:grid-cols-2"><div className="space-y-2"><Label>任务名称</Label><Input value={taskDraft.name} onChange={e=>setTaskDraft(v=>({...v,name:e.target.value}))} placeholder="例如：每日群公告"/></div><div className="space-y-2"><Label>执行群组</Label><Select value={taskDraft.group_id||"all"} onValueChange={v=>setTaskDraft(s=>({...s,group_id:v==="all"?"":v}))}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">此机器人全部群组</SelectItem>{groups.map(group=><SelectItem key={group.id} value={group.id}>{group.title||group.username||group.telegram_chat_id}</SelectItem>)}</SelectContent></Select></div></div>
+    <div className="space-y-2"><Label>公告内容</Label><Textarea rows={4} value={taskDraft.message_text} onChange={e=>setTaskDraft(v=>({...v,message_text:e.target.value}))} placeholder="填写定时发送的群公告内容"/></div>
+    <div className="grid gap-3 sm:grid-cols-[220px_1fr]"><div className="space-y-2"><Label>发送间隔（分钟，最少 5）</Label><Input type="number" min={5} max={43200} value={taskDraft.interval_minutes} onChange={e=>setTaskDraft(v=>({...v,interval_minutes:Number(e.target.value)}))}/></div><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={taskDraft.enabled} onChange={e=>setTaskDraft(v=>({...v,enabled:e.target.checked}))} className="size-4 accent-primary"/>启用此任务</label></div>
+    <div className="flex gap-2"><Button onClick={()=>void saveTask()} disabled={savingTask||!taskDraft.name.trim()||!taskDraft.message_text.trim()||taskDraft.interval_minutes<5}>{savingTask?<Loader2 className="mr-2 size-4 animate-spin"/>:<Save className="mr-2 size-4"/>}{editingTaskID?"保存修改":"创建定时任务"}</Button>{editingTaskID&&<Button variant="outline" onClick={()=>{setEditingTaskID("");setTaskDraft(emptyTask())}} disabled={savingTask}>取消编辑</Button>}</div>
+    <div className="space-y-3 border-t pt-4"><div className="font-medium">已配置任务（{tasks.length}）</div>{tasks.length===0?<p className="py-5 text-center text-sm text-muted-foreground">当前机器人尚未配置定时任务。</p>:tasks.map(item=><div key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{item.name}</span><Badge variant={item.enabled?"default":"secondary"}>{item.enabled?"已启用":"已停用"}</Badge></div><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{item.message_text}</p><p className="mt-2 text-xs text-muted-foreground">每 {item.interval_minutes} 分钟 · {item.group_id?"指定群组":"此机器人全部群组"} · 下次执行：{item.next_run_at?new Date(item.next_run_at).toLocaleString():"未安排"}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>editTask(item)} disabled={savingTask}>编辑</Button><Button size="sm" variant="destructive" onClick={()=>void removeTask(item.id)} disabled={savingTask}>删除</Button></div></div>)}</div>
+    <p className="text-xs text-muted-foreground">任务由当前机器人的 Telegram worker 执行；目前支持按分钟间隔重复发送，复杂 cron 表达式和时区日历仍待后续扩展。</p>
    </CardContent></Card>
    <Card><CardHeader><div className="flex items-center gap-3"><Users className="size-5 text-primary"/><div><CardTitle>此机器人管理的群组</CardTitle><CardDescription>群规、成员、事件等运行配置以当前机器人所管理的群组为边界。</CardDescription></div></div></CardHeader><CardContent>{groups.length===0?<p className="py-6 text-center text-sm text-muted-foreground">此机器人尚未发现群组。将机器人添加到 Telegram 群组并授予所需权限后，后台会自动发现。</p>:<div className="space-y-3">{groups.map(group=><div key={group.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3"><div><p className="font-medium">{group.title||group.username||group.telegram_chat_id}</p><p className="text-xs text-muted-foreground">{group.chat_type} · {group.status}</p></div><div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><a href={`/dashboard/groups/${group.id}/rules`}>群规设置</a></Button><Button asChild size="sm" variant="outline"><a href={`/dashboard/groups/${group.id}/qa`}>自动问答</a></Button><Button asChild size="sm" variant="outline"><a href={`/dashboard/groups/${group.id}/members`}>成员管理</a></Button><Button asChild size="sm" variant="outline"><a href={`/dashboard/groups/${group.id}/member-lists`}>成员名单</a></Button><Button asChild size="sm" variant="ghost"><a href={`/dashboard/groups/${group.id}/events`}>消息事件</a></Button></div></div>)}</div>}</CardContent></Card>
    <Card><CardHeader><CardTitle>其他机器人功能</CardTitle><CardDescription>以下能力将继续统一接入当前机器人工作区，配置均按机器人或其所属群组隔离。</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
