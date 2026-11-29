@@ -1347,3 +1347,14 @@
 - 支持创建、编辑、删除问答规则，配置触发词、exact/contains/prefix 匹配、回复内容、大小写敏感、优先级与启用状态。
 - 从具体 Bot 设置工作区列出其所属群组，并提供群规、自动问答、成员、名单、消息事件入口；群组仍由服务端 tenant/group 作用域校验。
 - 自动问答继续存储在当前群组规则表中，群组归属具体 Bot，从而避免跨机器人问答规则共享。
+
+
+## 2026-11-30：机器人赞助商发送运行时第一阶段
+- migration 000027 为赞助商配置增加 `next_scheduled_at`，新增 `telegram_bot_sponsor_deliveries` 投放账本及唯一触发幂等键。
+- Telegram Bot poller 在每轮长轮询前检查到期赞助商定时任务；支持按机器人全部群组或指定群组发送。
+- 新成员入群事件触发赞助商消息；普通群消息在满足沉寂阈值时触发一次投放。
+- 发送前校验 sponsor 所属租户/Bot/群组、触发类型和群组冷却；使用 sendMessage/sendPhoto 和可选 URL 按钮。
+- 每次投放记录 pending/succeeded/failed、Telegram message ID、错误原因与时间；按 Bot/赞助商查询发送历史并服务端分页。
+- 图片赞助内容限制为 Telegram caption 可接受的 1024 字符；媒体链接要求 HTTPS；更新配置时重新计算下次调度时间。
+- 当前实现为第一阶段投放链路，失败自动重试、复杂时区日历调度及真实群组长期验收仍待完成。
+- 同步 `internal/database/migrations` 与根目录 `migrations` 的 000027 up/down 文件。

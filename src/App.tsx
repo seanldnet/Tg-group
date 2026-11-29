@@ -27,6 +27,7 @@ import AdminUsersPage from "@/pages/AdminUsersPage"
 import AccountLinksPage from "@/pages/AccountLinksPage"
 import BotsPage from "@/pages/BotsPage"
 import BotWorkspacePage from "@/pages/BotWorkspacePage"
+import BotSponsorDeliveriesPage from "@/pages/BotSponsorDeliveriesPage"
 import GroupsPage from "@/pages/GroupsPage"
 import GroupEventsPage from "@/pages/GroupEventsPage"
 import GroupMembersPage from "@/pages/GroupMembersPage"
@@ -447,11 +448,13 @@ export default function App() {
     const groupEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/events$/i)
     const groupMembersMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/members$/i)
     const groupMemberListsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/member-lists$/i)
+    const botSponsorDeliveriesMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/sponsors\/([0-9a-f-]+)\/deliveries$/i)
     const botSettingsMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/settings$/i)
     const groupQAMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/qa$/i)
     const groupRulesMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rules$/i)
     const groupRuleEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rule-events$/i)
-    if (botSettingsMatch) page = <BotWorkspacePage botID={botSettingsMatch[1]} />
+    if (botSponsorDeliveriesMatch) page = <BotSponsorDeliveriesPage botID={botSponsorDeliveriesMatch[1]} sponsorID={botSponsorDeliveriesMatch[2]} />
+    else if (botSettingsMatch) page = <BotWorkspacePage botID={botSettingsMatch[1]} />
     else if (groupQAMatch) page = <GroupQAPage groupID={groupQAMatch[1]} />
     else if (groupEventsMatch) page = <GroupEventsPage groupID={groupEventsMatch[1]} />
     else if (groupMembersMatch) page = <GroupMembersPage groupID={groupMembersMatch[1]} />

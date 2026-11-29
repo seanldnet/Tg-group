@@ -169,6 +169,7 @@ func (p *Poller) runBot(ctx context.Context,bot managedBot) {
 	if err:=p.pool.QueryRow(ctx,"SELECT next_update_offset FROM telegram_bots WHERE tenant_id=$1 AND id=$2 AND status='active'",bot.tenantID,bot.id).Scan(&offset);err!=nil{return}
 	for ctx.Err()==nil {
 		p.expireJoinVerificationChallenges(ctx,bot,token)
+		p.runDueBotSponsors(ctx,bot,token)
 		batch,err:=p.getUpdates(ctx,token,offset)
 		if err!=nil {
 			if ctx.Err()!=nil{return}
@@ -365,6 +366,13 @@ func (p *Poller) persistUpdate(ctx context.Context,bot managedBot,item update,to
 	if tag.RowsAffected()==1 {
 		if p.processPendingGroupInput(ctx,bot,groupID,message,token) { return nil }
 		p.processMessageRules(ctx,bot,groupID,item,message,token)
+		if len(message.NewChatMembers)>0 {
+			for _,member:=range message.NewChatMembers {
+				p.deliverBotSponsors(ctx,bot,groupID,"join",fmt.Sprintf("join:%d:%d",item.UpdateID,member.ID),"",token)
+			}
+		} else if message.LeftChatMember==nil && message.From!=nil && !message.From.IsBot {
+			p.processIdleBotSponsors(ctx,bot,groupID,item,message,token)
+		}
 	}
 	return nil
 }

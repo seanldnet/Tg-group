@@ -107,6 +107,7 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("POST /api/v1/bots/{botID}/sponsors",h.createBotSponsor)
 	mux.HandleFunc("PUT /api/v1/bots/{botID}/sponsors/{sponsorID}",h.updateBotSponsor)
 	mux.HandleFunc("DELETE /api/v1/bots/{botID}/sponsors/{sponsorID}",h.deleteBotSponsor)
+	mux.HandleFunc("GET /api/v1/bots/{botID}/sponsors/{sponsorID}/deliveries",h.listBotSponsorDeliveries)
 	mux.HandleFunc("GET /api/v1/groups",h.listGroups)
 	mux.HandleFunc("GET /api/v1/groups/{groupID}/events",h.listGroupEvents)
 	mux.HandleFunc("GET /api/v1/groups/{groupID}/members",h.listGroupMembers)
@@ -1015,6 +1016,14 @@ func (h *Handler) writeBotAIError(w http.ResponseWriter,err error){
 	case errors.Is(err,bots.ErrAIProviderUnavailable):writeError(w,http.StatusBadGateway,"AI 服务商暂时无法返回模型列表，请检查密钥或稍后重试")
 	default:h.logger.Error("Bot AI configuration request failed","error",err);writeError(w,http.StatusInternalServerError,"Bot AI 配置操作失败")
 	}
+}
+func (h *Handler) listBotSponsorDeliveries(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	limit,offset:=20,0
+	if raw:=r.URL.Query().Get("limit");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<1||value>100{writeError(w,http.StatusBadRequest,"limit must be between 1 and 100");return};limit=value}
+	if raw:=r.URL.Query().Get("offset");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value}
+	items,total,err:=h.bots.ListSponsorDeliveries(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("sponsorID"),limit,offset);if err!=nil{h.writeBotSponsorError(w,err);return}
+	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
 }
 func (h *Handler) listBotSponsors(w http.ResponseWriter,r *http.Request){
 	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}

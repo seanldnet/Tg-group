@@ -1057,3 +1057,7 @@ export function listBotSponsors(botID:string){return request<{items:BotSponsor[]
 export function createBotSponsor(botID:string,input:BotSponsorInput){return request<BotSponsor>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors`,{method:"POST",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
 export function updateBotSponsor(botID:string,sponsorID:string,input:BotSponsorInput){return request<BotSponsor>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors/${encodeURIComponent(sponsorID)}`,{method:"PUT",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
 export function deleteBotSponsor(botID:string,sponsorID:string){return request<void>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors/${encodeURIComponent(sponsorID)}`,{method:"DELETE",headers:authenticatedHeaders()})}
+
+
+export type BotSponsorDelivery = { id:string; group_id:string; group_title:string; trigger_type:"schedule"|"join"|"idle"; status:"pending"|"succeeded"|"failed"|"skipped"; telegram_message_id:number|null; error_message:string; created_at:string; completed_at:string|null }
+export function listBotSponsorDeliveries(botID:string,sponsorID:string,limit=20,offset=0){const params=new URLSearchParams({limit:String(limit),offset:String(offset)});return request<{items:BotSponsorDelivery[];total:number;limit:number;offset:number}>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors/${encodeURIComponent(sponsorID)}/deliveries?${params.toString()}`,{headers:authenticatedHeaders()})}
