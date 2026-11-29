@@ -315,3 +315,32 @@ func (s *Service) ListAdminAgents(ctx context.Context, search string, limit, off
  if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate platform agents: %w",err)}
  return items,total,nil
 }
+
+
+type AgentTeamMember struct {
+ UserID string `json:"user_id"`
+ Email string `json:"email"`
+ DisplayName string `json:"display_name"`
+ AccountStatus string `json:"account_status"`
+ LevelName string `json:"level_name"`
+ AgentStatus string `json:"agent_status"`
+ CreatedAt time.Time `json:"created_at"`
+}
+
+var ErrAgentTeamAccessDenied = errors.New("active agent profile required")
+
+func (s *Service) ListAgentTeam(ctx context.Context, agentID, search string, limit, offset int) ([]AgentTeamMember, int64, error) {
+ search=strings.TrimSpace(search);if len(search)>120{search=search[:120]};if limit<1||limit>100{limit=20};if offset<0{offset=0}
+ var status string
+ if err:=s.pool.QueryRow(ctx,`SELECT status FROM agent_profiles WHERE user_id=$1`,agentID).Scan(&status);err!=nil{if errors.Is(err,pgx.ErrNoRows){return nil,0,ErrAgentTeamAccessDenied};return nil,0,fmt.Errorf("load agent team owner: %w",err)}
+ if status!="active"{return nil,0,ErrAgentTeamAccessDenied}
+ where:="WHERE p.parent_user_id=$1 AND ($2='' OR u.email ILIKE '%'||$2||'%' OR u.display_name ILIKE '%'||$2||'%' OR u.id::text ILIKE '%'||$2||'%' OR l.name ILIKE '%'||$2||'%')"
+ var total int64
+ if err:=s.pool.QueryRow(ctx,`SELECT count(*) FROM agent_profiles p JOIN users u ON u.id=p.user_id JOIN agent_levels l ON l.id=p.level_id `+where,agentID,search).Scan(&total);err!=nil{return nil,0,fmt.Errorf("count agent team: %w",err)}
+ rows,err:=s.pool.Query(ctx,`SELECT u.id::text,u.email,u.display_name,u.status,l.name,p.status,p.created_at FROM agent_profiles p JOIN users u ON u.id=p.user_id JOIN agent_levels l ON l.id=p.level_id `+where+` ORDER BY p.created_at DESC,p.user_id LIMIT $3 OFFSET $4`,agentID,search,limit,offset)
+ if err!=nil{return nil,0,fmt.Errorf("list agent team: %w",err)};defer rows.Close()
+ items:=make([]AgentTeamMember,0)
+ for rows.Next(){var item AgentTeamMember;if err:=rows.Scan(&item.UserID,&item.Email,&item.DisplayName,&item.AccountStatus,&item.LevelName,&item.AgentStatus,&item.CreatedAt);err!=nil{return nil,0,fmt.Errorf("scan agent team member: %w",err)};items=append(items,item)}
+ if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate agent team: %w",err)}
+ return items,total,nil
+}

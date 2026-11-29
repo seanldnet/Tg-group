@@ -62,6 +62,7 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("POST /api/v1/auth/logout",h.logout)
 	mux.HandleFunc("GET /api/v1/auth/me",h.me)
 	mux.HandleFunc("GET /api/v1/account/agent",h.agentAccount)
+	mux.HandleFunc("GET /api/v1/account/agent/team",h.agentTeam)
 	mux.HandleFunc("GET /api/v1/account/wallet/ledger",h.walletLedger)
 	mux.HandleFunc("POST /api/v1/account/agent/upgrade",h.upgradeAgent)
 	mux.HandleFunc("GET /api/v1/account/agent/orders",h.agentUpgradeOrders)
@@ -357,6 +358,17 @@ func (h *Handler) agentAccount(w http.ResponseWriter,r *http.Request) {
 	writeJSON(w,http.StatusOK,account)
 }
 
+func (h *Handler) agentTeam(w http.ResponseWriter,r *http.Request) {
+	if !h.requireAuthStore(w){return}
+	user,err:=h.auth.Authenticate(r.Context(),bearerToken(r));if err!=nil{writeError(w,http.StatusUnauthorized,"unauthorized");return}
+	limit,offset:=20,0
+	if raw:=r.URL.Query().Get("limit");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<1||value>100{writeError(w,http.StatusBadRequest,"limit must be between 1 and 100");return};limit=value}
+	if raw:=r.URL.Query().Get("offset");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value}
+	items,total,err:=h.auth.ListAgentTeam(r.Context(),user.ID,r.URL.Query().Get("search"),limit,offset)
+	if errors.Is(err,auth.ErrAgentTeamAccessDenied){writeError(w,http.StatusForbidden,"仅有效代理账号可查看直属团队");return}
+	if err!=nil{h.logger.Error("list agent team","error",err);writeError(w,http.StatusInternalServerError,"读取代理团队失败");return}
+	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
+}
 func (h *Handler) walletLedger(w http.ResponseWriter,r *http.Request) {
 	if !h.requireAuthStore(w) { return }
 	user,err:=h.auth.Authenticate(r.Context(),bearerToken(r))
