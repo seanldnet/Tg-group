@@ -51,6 +51,12 @@ export default function AgentCenterPage() {
 
   const load = useCallback(async () => {
     const requestID = ++loadRequestSequence.current
+    // A full account refresh supersedes any in-flight history page reads.
+    for (const kind of ["recharge", "upgrade", "ledger"] as const) {
+      historyRequestSequence.current[kind] += 1
+    }
+    setHistoryLoading("")
+    setHistoryError("")
     setLoading(true)
     setError("")
     setRechargeLoadError("")
