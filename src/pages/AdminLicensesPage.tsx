@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { RefreshCw, Search } from "lucide-react"
 import { listAdminLicenses, updateAdminLicenseStatus, type AdminLicense } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -21,11 +21,13 @@ export default function AdminLicensesPage(){
  const [busyID,setBusyID]=useState("")
  const [error,setError]=useState("")
  const [notice,setNotice]=useState("")
+ const requestSequence=useRef(0)
  const load=useCallback(async(next=0,nextStatus=status,nextQuery=appliedQuery)=>{
+  const requestID=++requestSequence.current
   setLoading(true);setError("")
-  try{const result=await listAdminLicenses({status:nextStatus,q:nextQuery,limit,offset:next});setItems(result.items);setTotal(result.total);setOffset(next)}
-  catch(err){setError(err instanceof Error?err.message:"读取全站授权失败")}
-  finally{setLoading(false)}
+  try{const result=await listAdminLicenses({status:nextStatus,q:nextQuery,limit,offset:next});if(requestID!==requestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(next)}
+  catch(err){if(requestID===requestSequence.current)setError(err instanceof Error?err.message:"读取全站授权失败")}
+  finally{if(requestID===requestSequence.current)setLoading(false)}
  },[status,appliedQuery])
  useEffect(()=>{void load(0,"","")},[])
  function filterStatus(value:string){setStatus(value);void load(0,value,appliedQuery)}
