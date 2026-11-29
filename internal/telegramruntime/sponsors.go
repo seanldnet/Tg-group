@@ -57,7 +57,6 @@ func (p *Poller) processIdleBotSponsors(ctx context.Context,bot managedBot,group
 	for rows.Next(){var item target;if err:=rows.Scan(&item.id,&item.minutes);err!=nil{p.logger.Error("scan idle-trigger sponsor","error",err);rows.Close();return};targets=append(targets,item)}
 	if err:=rows.Err();err!=nil{p.logger.Error("iterate idle-trigger sponsors","error",err);rows.Close();return};rows.Close()
 	now:=time.Now()
-	if message.Date>0{now=time.Unix(message.Date,0)}
 	for _,target:=range targets{if now.Sub(*lastMessageAt)>=time.Duration(target.minutes)*time.Minute{
 		p.deliverBotSponsors(ctx,bot,groupID,"idle",fmt.Sprintf("idle:%d",item.UpdateID),target.id,token)
 	}}
