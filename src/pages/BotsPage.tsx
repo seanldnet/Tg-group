@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
-import { Bot, KeyRound, Plus, RefreshCw, Search, Trash2 } from "lucide-react"
+import { Bot, KeyRound, Plus, RefreshCw, Search, Settings, Trash2 } from "lucide-react"
 
 import {
   addBot,
@@ -230,6 +230,7 @@ export default function BotsPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
+                          <Button asChild size="sm" variant="outline"><a href={`/dashboard/bots/${bot.id}/settings`}><Settings className="mr-1 size-3.5"/>设置管理</a></Button>
                           <Button size="sm" variant="outline" disabled={busyID === bot.id} onClick={() => void toggleStatus(bot)}>
                             {bot.status === "active" ? "停用" : "启用"}
                           </Button>

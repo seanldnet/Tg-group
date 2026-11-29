@@ -1322,3 +1322,12 @@
 - 新增 `GET /api/v1/admin/audit`，后端强制校验平台管理员角色，支持全站审计记录搜索与服务端分页。
 - 展示租户、操作者、动作、目标资源、元数据、来源 IP 和时间；页面只读，不提供修改或删除操作。
 - 新增 `/dashboard/admin/audit` 页面，替换平台审计通用占位页。
+
+
+## 2026-11-30：机器人工作区与独立 AI 配置第一阶段
+- 产品边界调整：AI、群管、自动问答、赞助商、自动化任务归属用户接入的 Telegram Bot；平台级仅保留账号、套餐、订单、支付、授权和平台运营职责。
+- 新增 `telegram_bot_ai_configs`（migration 000025），按 `tenant_id + bot_id` 保存 Provider、模型、启用状态和 AES-256-GCM 加密的 API Key；AAD 绑定租户与 Bot ID，接口不回传密钥明文。
+- 新增 Bot AI 配置读取/保存与模型发现 API；支持 OpenAI、DeepSeek、OpenRouter、SiliconFlow、阿里云百炼兼容接口，模型从服务商 `/models` 实时读取。
+- 新增 `/dashboard/bots/:botID/settings` 机器人独立设置工作区入口，Bot 列表增加“设置管理”；展示当前 Bot 管理的群组入口。
+- 当前阶段只交付配置保存与模型发现；AI 实际对话/审核运行时、问答、赞助商、自动化功能仍需后续接入，不能宣称已完成。
+- 同步 `internal/database/migrations` 与根目录 `migrations` 的 000025 up/down 文件。
