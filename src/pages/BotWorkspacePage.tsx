@@ -9,7 +9,11 @@ import { Label } from "@/components/ui/label"
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 
-function isValidHttpUrl(value:string){\n try{const url=new URL(value);return url.protocol==="https:"||url.protocol==="http:"}catch{return false}\n}\n\nconst emptySponsor=():BotSponsorInput=>({group_id:"",name:"",content:"",media_url:"",button_text:"",button_url:"",enabled:true,trigger_schedule:false,interval_minutes:1440,trigger_on_join:true,trigger_on_idle:false,idle_minutes:60,cooldown_minutes:60,priority:100})
+function isValidHttpUrl(value:string){
+ try{const url=new URL(value);return url.protocol==="https:"||url.protocol==="http:"}catch{return false}
+}
+
+const emptySponsor=():BotSponsorInput=>({group_id:"",name:"",content:"",media_url:"",button_text:"",button_url:"",enabled:true,trigger_schedule:false,interval_minutes:1440,trigger_on_join:true,trigger_on_idle:false,idle_minutes:60,cooldown_minutes:60,priority:100})
 
 export default function BotWorkspacePage({botID}:{botID:string}){
  const [bot,setBot]=useState<TelegramBot|null>(null)
