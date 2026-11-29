@@ -113,7 +113,8 @@
 
 - [x] 已读取 main 分支的 `REQUIREMENTS.md`、`DEVELOPMENT-PLAN.md`、`DEVELOPMENT-LOG.md` 与仓库文件树。
 - [x] 已确认 2026-11-30 开发日志包含 Bot 独立 AI 配置、赞助商配置/第一阶段发送运行时、Bot 群组 QA 入口、代理团队与审计目录等增量记录。
-- [x] 已确认主分支最新文档提交 `8eb3737119ca3e1ec8341fb5c095fc963c2ce2e8` 的 CI：前端 typecheck/build job 已成功；Go test/vet job 仍在执行，当前 Test step in_progress，尚不能记为完整 CI 通过。
+- [x] 提交 `8eb3737119ca3e1ec8341fb5c095fc963c2ce2e8` 的 CI 随后已完成并以 success 结束，前端构建与 Go test/vet 均通过。
+- [ ] 本轮最新文档提交 `daf778f95e1078f2e39d51fe3f3dee6fdc783a8c` 已触发新 CI（run `46308501541`），本次读取时仍 queued；需后续确认该提交对应 CI 完成，不能用前一提交的成功结果替代。
 - [x] 已核对 `src/App.tsx` 路由：Bot、Bot 设置、群组规则/QA/成员/名单/事件、赞助商投放记录、套餐、订单、支付、授权、财务、审计等已有独立页面入口；未知 URL 使用独立 404。
 - [x] 已确认 `src/pages/BusinessWorkspacePage.tsx` 是明确标注“数据接口待接入”的通用展示/草稿框架：指标为破折号，列表无真实数据，创建动作只做前端草稿校验且不写数据库。当前仍由该框架承载的菜单包括代理等级、佣金、代理 API、数据统计等；不得将其视为真实业务功能完成。
 - [x] 已确认代理中心、代理团队、平台代理目录、套餐目录/订单/授权、个人财务、平台财务、租户审计、平台审计等另有真实 API 页面；仍须逐页核验权限、异常和业务闭环。
