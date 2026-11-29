@@ -92,7 +92,7 @@ export default function GroupEventsPage({ groupID }: { groupID: string }) {
             <CardDescription>最多显示最近 100 条消息事件，按接收时间倒序排列。</CardDescription>
           </CardHeader>
           <CardContent>
-            {loading ? (
+            {loading || refreshing ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载消息日志...</p>
             ) : items.length === 0 && error ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
