@@ -46,6 +46,7 @@ export default function GroupRuleEventsPage({ groupID }: { groupID: string }) {
 
   const refresh = useCallback(async () => {
     const requestID = ++requestSequence.current
+    setLoading(true)
     setError("")
     try {
       const response = await listGroupRuleEvents(groupID, 100)
