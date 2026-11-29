@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { CalendarClock, Clock3, History, RefreshCw, ShieldCheck } from "lucide-react"
+import { ArrowLeft, CalendarClock, Clock3, History, RefreshCw, ShieldCheck } from "lucide-react"
 
 const taskTypes = [
   ["定时公告", "按指定 Bot 和群组发送预设公告。"],
@@ -10,14 +11,16 @@ const taskTypes = [
   ["规则任务", "执行已配置且具备权限校验的群组自动化规则。"],
 ]
 
-export default function ScheduledTasksPage() {
+export default function ScheduledTasksPage({ botID }: { botID?: string }) {
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="space-y-2">
-        <div className="flex flex-wrap gap-2"><Badge variant="secondary">Bot 自动化</Badge><Badge variant="outline">独立页面</Badge><Badge variant="outline">调度 API 建设中</Badge></div>
+        {botID && <Button asChild variant="ghost" size="sm" className="-ml-3"><a href={`/dashboard/bots/${botID}/settings`}><ArrowLeft className="mr-2 size-4"/>返回机器人设置</a></Button>}
+        <div className="flex flex-wrap gap-2"><Badge variant="secondary">Bot 自动化</Badge><Badge variant="outline">{botID ? "当前 Bot 工作区" : "请选择 Bot"}</Badge><Badge variant="outline">调度 API 建设中</Badge></div>
         <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">定时任务</h1>
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">按 Bot 和群组管理自动化任务、执行计划和运行记录。任务应归属于具体 Bot，不使用平台共享的机器人设置。</p>
+        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">{botID ? "当前任务范围绑定到所选 Bot；任务执行时仍须由服务端验证 Bot 与群组归属。" : "定时任务属于具体 Telegram Bot。请先进入机器人工作区，再从对应 Bot 打开任务管理；平台不提供跨 Bot 的共享任务配置。"}</p>
       </div>
+      {!botID && <Card><CardHeader><CardTitle className="text-base">选择机器人</CardTitle><CardDescription>打开机器人列表，选择需要配置自动化任务的 Bot。</CardDescription></CardHeader><CardContent><Button asChild><a href="/dashboard/bots">前往机器人管理</a></Button></CardContent></Card>}
 
       <Card className="border-amber-600/25 bg-amber-500/[0.035] shadow-none">
         <CardHeader><div className="flex items-center gap-2"><CalendarClock className="size-5 text-amber-600"/><CardTitle className="text-base">任务调度尚未开放</CardTitle></div><CardDescription className="leading-6">当前尚无持久化任务模型、Bot 作用域任务 API、调度 worker、时区重复计划和执行重试接口。本页面先明确功能结构，不创建只存在于浏览器中的假任务。</CardDescription></CardHeader>
