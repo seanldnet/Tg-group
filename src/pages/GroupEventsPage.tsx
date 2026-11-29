@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-function messageTypeLabel(type: string) {
+function formatDate(value: string | null) {\n  if (!value) return "—"\n  const date = new Date(value)\n  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()\n}\n\nfunction messageTypeLabel(type: string) {
   const labels: Record<string, string> = {
     text: "文字",
     photo: "图片",
@@ -88,7 +88,7 @@ export default function GroupEventsPage({ groupID }: { groupID: string }) {
           <CardContent>
             {loading ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载消息日志...</p>
-            ) : items.length === 0 ? (
+            ) : items.length === 0 && error ? (\n              <div className="flex flex-col items-center gap-3 py-12 text-center">\n                <p className="text-sm text-destructive">消息日志暂时无法读取。</p>\n                <Button variant="outline" onClick={() => void refresh(true)} disabled={refreshing}>重试加载</Button>\n              </div>\n            ) : items.length === 0 ? (
               <p className="py-12 text-center text-sm text-muted-foreground">暂无消息记录。Bot 收到群组消息后会自动写入日志。</p>
             ) : (
               <Table>
@@ -111,7 +111,7 @@ export default function GroupEventsPage({ groupID }: { groupID: string }) {
                       <TableCell className="font-mono text-xs">{event.telegram_user_id || "—"}</TableCell>
                       <TableCell><Badge variant="outline">{messageTypeLabel(event.message_type)}</Badge></TableCell>
                       <TableCell className="max-w-md whitespace-pre-wrap break-words text-sm">{event.message_text || "（无文字内容）"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{event.telegram_sent_at ? new Date(event.telegram_sent_at).toLocaleString() : new Date(event.received_at).toLocaleString()}</TableCell>
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(event.telegram_sent_at || event.received_at)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
