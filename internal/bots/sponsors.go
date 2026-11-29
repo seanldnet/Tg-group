@@ -137,3 +137,33 @@ func (s *Service) DeleteSponsor(ctx context.Context,tenantID,botID,sponsorID,act
 	if _,err:=tx.Exec(ctx,`INSERT INTO audit_logs(tenant_id,actor_user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,'bot.sponsor.delete','telegram_bot_sponsor',$3,jsonb_build_object('bot_id',$4::text,'name',$5::text))`,tenantID,actorID,sponsorID,botID,name);err!=nil{return fmt.Errorf("audit sponsor delete: %w",err)}
 	return tx.Commit(ctx)
 }
+
+type SponsorDelivery struct {
+	ID string `json:"id"`
+	GroupID string `json:"group_id"`
+	GroupTitle string `json:"group_title"`
+	TriggerType string `json:"trigger_type"`
+	Status string `json:"status"`
+	TelegramMessageID *int64 `json:"telegram_message_id"`
+	ErrorMessage string `json:"error_message"`
+	CreatedAt time.Time `json:"created_at"`
+	CompletedAt *time.Time `json:"completed_at"`
+}
+
+func (s *Service) ListSponsorDeliveries(ctx context.Context,tenantID,botID,sponsorID string,limit,offset int)([]SponsorDelivery,int64,error){
+	if limit<1||limit>100{limit=20};if offset<0{offset=0}
+	var exists bool
+	if err:=s.pool.QueryRow(ctx,`SELECT EXISTS(SELECT 1 FROM telegram_bot_sponsors WHERE tenant_id=$1 AND bot_id=$2 AND id=$3)`,tenantID,botID,sponsorID).Scan(&exists);err!=nil{return nil,0,fmt.Errorf("verify sponsor delivery scope: %w",err)}
+	if !exists{return nil,0,ErrNotFound}
+	var total int64
+	if err:=s.pool.QueryRow(ctx,`SELECT count(*) FROM telegram_bot_sponsor_deliveries WHERE tenant_id=$1 AND bot_id=$2 AND sponsor_id=$3`,tenantID,botID,sponsorID).Scan(&total);err!=nil{return nil,0,fmt.Errorf("count sponsor deliveries: %w",err)}
+	rows,err:=s.pool.Query(ctx,`SELECT d.id::text,d.group_id::text,g.title,d.trigger_type,d.status,d.telegram_message_id,d.error_message,d.created_at,d.completed_at
+		FROM telegram_bot_sponsor_deliveries d JOIN telegram_groups g ON g.id=d.group_id AND g.tenant_id=d.tenant_id
+		WHERE d.tenant_id=$1 AND d.bot_id=$2 AND d.sponsor_id=$3
+		ORDER BY d.created_at DESC,d.id DESC LIMIT $4 OFFSET $5`,tenantID,botID,sponsorID,limit,offset)
+	if err!=nil{return nil,0,fmt.Errorf("list sponsor deliveries: %w",err)};defer rows.Close()
+	items:=make([]SponsorDelivery,0)
+	for rows.Next(){var item SponsorDelivery;if err:=rows.Scan(&item.ID,&item.GroupID,&item.GroupTitle,&item.TriggerType,&item.Status,&item.TelegramMessageID,&item.ErrorMessage,&item.CreatedAt,&item.CompletedAt);err!=nil{return nil,0,fmt.Errorf("scan sponsor delivery: %w",err)};items=append(items,item)}
+	if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate sponsor deliveries: %w",err)}
+	return items,total,nil
+}
