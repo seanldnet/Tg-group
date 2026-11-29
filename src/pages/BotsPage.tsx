@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { Bot, KeyRound, Plus, RefreshCw, Search, Settings, Trash2 } from "lucide-react"
 
 import {
@@ -51,16 +51,20 @@ export default function BotsPage() {
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<"all" | TelegramBot["status"]>("all")
+  const requestSequence = useRef(0)
 
   const refresh = useCallback(async () => {
+    const requestID = ++requestSequence.current
     setError("")
     try {
       const response = await listBots()
+      if (requestID !== requestSequence.current) return
       setItems(response.items)
     } catch (cause) {
+      if (requestID !== requestSequence.current) return
       setError(cause instanceof Error ? cause.message : "加载 Bot 列表失败")
     } finally {
-      setLoading(false)
+      if (requestID === requestSequence.current) setLoading(false)
     }
   }, [])
 
