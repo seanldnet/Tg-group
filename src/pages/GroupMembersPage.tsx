@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { AlertTriangle, ArrowLeft, RefreshCw, UsersRound } from "lucide-react"
 
 import { addGroupMemberWarning, bulkModerateGroupMembers, clearGroupMemberWarnings, getGroupBotPermissions, listGroupMemberWarnings, listGroupMembers, moderateGroupMember, listWarningEscalations, retryWarningEscalation, type TelegramWarningEscalationExecution, type TelegramGroupBotPermissions, type TelegramGroupMember, type TelegramGroupMemberWarning } from "@/lib/api"
@@ -61,22 +61,28 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
   const [escalationPage, setEscalationPage] = useState(1)
   const escalationPageSize = 10
   const escalationPageCount = Math.max(1, Math.ceil(escalationTotal / escalationPageSize))
+  const memberRequestSequence = useRef(0)
 
   const refresh = useCallback(async (manual = false, targetPage = 1, targetSearch = appliedSearch) => {
+    const requestID = ++memberRequestSequence.current
     setError("")
     if (manual) setRefreshing(true)
     try {
       const [response, permissionResult] = await Promise.all([listGroupMembers(groupID, pageSize, (targetPage - 1) * pageSize, targetSearch), getGroupBotPermissions(groupID)])
-      setItems(response.items)
-      setSelectedUserIDs([])
-      setMemberTotal(response.total)
-      setPage(targetPage)
-      setPermissions(permissionResult)
+      if (requestID === memberRequestSequence.current) {
+        setItems(response.items)
+        setSelectedUserIDs([])
+        setMemberTotal(response.total)
+        setPage(targetPage)
+        setPermissions(permissionResult)
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "加载群成员失败")
+      if (requestID === memberRequestSequence.current) setError(cause instanceof Error ? cause.message : "加载群成员失败")
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (requestID === memberRequestSequence.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [groupID, appliedSearch])
 
