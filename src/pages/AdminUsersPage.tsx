@@ -8,6 +8,12 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 export default function AdminUsersPage() {
   const [items,setItems]=useState<AdminUser[]>([])
   const [search,setSearch]=useState("")
@@ -61,7 +67,7 @@ export default function AdminUsersPage() {
             <TableCell><div>{item.telegram_username?`@${item.telegram_username}`:"未绑定"}</div><div className="font-mono text-xs text-muted-foreground">{item.telegram_id??"—"}</div></TableCell>
             <TableCell><div>{item.tenant_name}</div><div className="text-xs text-muted-foreground">{item.tenant_status}</div></TableCell>
             <TableCell>{item.bot_count}</TableCell>
-            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</TableCell>
+            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(item.created_at)}</TableCell>
             <TableCell><Badge variant={item.status==="active"?"default":"destructive"}>{item.status==="active"?"正常":item.status==="locked"?"已锁定":"已删除"}</Badge></TableCell>
             <TableCell>{item.role==="admin"||item.status==="deleted"?<span className="text-xs text-muted-foreground">不可操作</span>:<Button size="sm" variant="outline" disabled={busyID===item.id} onClick={()=>void changeStatus(item)}>{item.status==="active"?"锁定":"解锁"}</Button>}</TableCell>
           </TableRow>)}</TableBody></Table></div>}
