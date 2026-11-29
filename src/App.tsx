@@ -464,6 +464,7 @@ export default function App() {
     const groupMemberListsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/member-lists$/i)
     const botSponsorDeliveriesMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/sponsors\/([0-9a-f-]+)\/deliveries$/i)
     const botSettingsMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/settings$/i)
+    const botTasksMatch = pathname.match(/^\/dashboard\/bots\/([0-9a-f-]+)\/tasks$/i)
     const groupQAMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/qa$/i)
     const groupRulesMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rules$/i)
     const groupRuleEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rule-events$/i)
