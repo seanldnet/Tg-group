@@ -1505,3 +1505,11 @@
 - 侧边栏当前项匹配支持父级路由前缀；进入 Bot 设置、Bot 投放记录、群组成员/规则/事件等嵌套路由时，正确高亮所属工作区入口。
 - 根仪表盘仍使用精确匹配，避免 `/dashboard` 被错误地对所有子页面同时高亮。
 - 与代理等级入口去重一并作为导航体验修复提交；不改变任何业务 API 或权限规则。
+
+
+## 2026-11-30：修复最新 CI 前端构建失败
+
+- 最新主分支提交 `243284d7649f222ad0dc5002c88ac76897e1fb59` 的 CI run `46312141378` 前端 Build 失败，TypeScript 报告 `DashboardLayout.tsx` 第 20、41 行引用 `Crown` 但未导入。
+- Go test 与 go vet job 均成功；失败原因限定为前端导航图标 import 遗漏。
+- 已在 `src/components/DashboardLayout.tsx` 恢复 `Crown` import，提交 `fc6b923d7f8949a1d0eff3f923d0cc45edf9be7d`；本次修复提交的 CI 尚待 Actions 实际结果确认。
+- 下一步继续逐页替换 `BusinessWorkspacePage` 通用占位模块。代理 API 密钥需先落实哈希存储、一次性明文展示、轮换/撤销、scope 和调用审计；数据统计需先确认可靠事件数据源和聚合口径。佣金仍须先确认资金规则，不能自行编造比例或结算规则。
