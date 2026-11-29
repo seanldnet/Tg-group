@@ -36,7 +36,6 @@ import GroupRulesPage from "@/pages/GroupRulesPage"
 import GroupQAPage from "@/pages/GroupQAPage"
 import GroupRuleEventsPage from "@/pages/GroupRuleEventsPage"
 import PersonalCenterPage from "@/pages/PersonalCenterPage"
-import BusinessWorkspacePage from "@/pages/BusinessWorkspacePage"
 import CommissionsPage from "@/pages/CommissionsPage"
 import AgentAPIKeysPage from "@/pages/AgentAPIKeysPage"
 import ScheduledTasksPage from "@/pages/ScheduledTasksPage"
@@ -477,7 +476,6 @@ export default function App() {
     else if (groupMemberListsMatch) page = <GroupMemberListsPage groupID={groupMemberListsMatch[1]} />
     else if (groupRuleEventsMatch) page = <GroupRuleEventsPage groupID={groupRuleEventsMatch[1]} />
     else if (groupRulesMatch) page = <GroupRulesPage groupID={groupRulesMatch[1]} />
-    else if (pathname.startsWith("/dashboard/")) page = <BusinessWorkspacePage pathname={pathname} />
   }
   if (page) return <DashboardLayout>{page}</DashboardLayout>
   if (pathname === "/") return <HomePage />
