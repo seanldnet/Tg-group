@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Hash, RefreshCw, Search, UsersRound } from "lucide-react"
 
 import { listGroups, type TelegramGroup } from "@/lib/api"
@@ -47,18 +47,24 @@ export default function GroupsPage() {
   const [error, setError] = useState("")
   const [search, setSearch] = useState("")
   const [statusFilter, setStatusFilter] = useState<"all" | TelegramGroup["status"]>("all")
+  const requestSequence = useRef(0)
 
   const refresh = useCallback(async (manual = false) => {
+    const requestID = ++requestSequence.current
     setError("")
     if (manual) setRefreshing(true)
     try {
       const response = await listGroups()
+      if (requestID !== requestSequence.current) return
       setItems(response.items)
     } catch (cause) {
+      if (requestID !== requestSequence.current) return
       setError(cause instanceof Error ? cause.message : "加载群组列表失败")
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (requestID === requestSequence.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [])
 
