@@ -50,7 +50,7 @@ export default function BusinessWorkspacePage({pathname}:{pathname:string}){
  const [draftStatus,setDraftStatus]=useState("启用")
  const [draftNotice,setDraftNotice]=useState("")
  const [actionNotice,setActionNotice]=useState("")
- const canCreateDraft=/^(新增|添加|创建|购买|开通)/.test(item?.action??"")
+ const canCreateDraft=pathname!=="/dashboard/agents/api-keys" && /^(新增|添加|创建|购买|开通)/.test(item?.action??"")
  const columns=useMemo(()=>item?.columns??[],[item])
  useEffect(()=>{
   setTab(item?.tabs[0]??"");setSearch("");setPeriod("近 30 天");setStatus("全部状态");setPage(1);setEditorOpen(false);setDraftName("");setDraftDescription("");setDraftAmount("");setDraftStatus("启用");setDraftNotice("");setActionNotice("")
