@@ -107,6 +107,7 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("POST /api/v1/bots/{botID}/tasks",h.createBotTask)
 	mux.HandleFunc("PUT /api/v1/bots/{botID}/tasks/{taskID}",h.updateBotTask)
 	mux.HandleFunc("DELETE /api/v1/bots/{botID}/tasks/{taskID}",h.deleteBotTask)
+	mux.HandleFunc("GET /api/v1/bots/{botID}/tasks/{taskID}/runs",h.listBotTaskRuns)
 	mux.HandleFunc("GET /api/v1/bots/{botID}/sponsors",h.listBotSponsors)
 	mux.HandleFunc("POST /api/v1/bots/{botID}/sponsors",h.createBotSponsor)
 	mux.HandleFunc("PUT /api/v1/bots/{botID}/sponsors/{sponsorID}",h.updateBotSponsor)
@@ -1027,6 +1028,14 @@ func (h *Handler) listBotSponsorDeliveries(w http.ResponseWriter,r *http.Request
 	if raw:=r.URL.Query().Get("limit");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<1||value>100{writeError(w,http.StatusBadRequest,"limit must be between 1 and 100");return};limit=value}
 	if raw:=r.URL.Query().Get("offset");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value}
 	items,total,err:=h.bots.ListSponsorDeliveries(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("sponsorID"),limit,offset);if err!=nil{h.writeBotSponsorError(w,err);return}
+	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
+}
+func (h *Handler) listBotTaskRuns(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	limit,offset:=20,0
+	if raw:=r.URL.Query().Get("limit");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<1||value>100{writeError(w,http.StatusBadRequest,"limit must be between 1 and 100");return};limit=value}
+	if raw:=r.URL.Query().Get("offset");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value}
+	items,total,err:=h.bots.ListBotTaskRuns(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("taskID"),limit,offset);if err!=nil{h.writeBotTaskError(w,err);return}
 	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
 }
 func (h *Handler) listBotTasks(w http.ResponseWriter,r *http.Request){
