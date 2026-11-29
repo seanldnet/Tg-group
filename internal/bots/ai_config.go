@@ -83,7 +83,7 @@ func (s *Service) GetAIConfig(ctx context.Context,tenantID,botID string)(AIConfi
 
 func (s *Service) SaveAIConfig(ctx context.Context,tenantID,botID string,input AIConfigInput)(AIConfig,error){
 	provider,ok:=aiProviderByID(input.Provider)
-	if !ok||len(input.Model)>160||strings.TrimSpace(input.Model)!=input.Model||strings.ContainsAny(input.Model,"\r\n")||len(input.APIKey)>4096||strings.TrimSpace(input.APIKey)!=input.APIKey {
+	if !ok||(input.Enabled&&input.Model=="")||len(input.Model)>160||strings.TrimSpace(input.Model)!=input.Model||strings.ContainsAny(input.Model,"\r\n")||len(input.APIKey)>4096||strings.TrimSpace(input.APIKey)!=input.APIKey {
 		return AIConfig{},ErrInvalidAIConfig
 	}
 	var exists bool
