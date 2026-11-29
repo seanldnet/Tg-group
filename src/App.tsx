@@ -469,6 +469,7 @@ export default function App() {
     const groupRuleEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rule-events$/i)
     if (botSponsorDeliveriesMatch) page = <BotSponsorDeliveriesPage botID={botSponsorDeliveriesMatch[1]} sponsorID={botSponsorDeliveriesMatch[2]} />
     else if (botSettingsMatch) page = <BotWorkspacePage botID={botSettingsMatch[1]} />
+    else if (botTasksMatch) page = <ScheduledTasksPage botID={botTasksMatch[1]} />
     else if (groupQAMatch) page = <GroupQAPage groupID={groupQAMatch[1]} />
     else if (groupEventsMatch) page = <GroupEventsPage groupID={groupEventsMatch[1]} />
     else if (groupMembersMatch) page = <GroupMembersPage groupID={groupMembersMatch[1]} />
