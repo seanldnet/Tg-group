@@ -21,7 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-function memberStatusLabel(status: TelegramGroupMember["status"]) {
+function formatDate(value: string | null | undefined) {\n  if (!value) return "—"\n  const date = new Date(value)\n  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()\n}\n\nfunction memberStatusLabel(status: TelegramGroupMember["status"]) {
   const labels: Record<TelegramGroupMember["status"], string> = {
     member: "普通成员",
     administrator: "管理员",
@@ -327,8 +327,8 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                         <TableCell className="font-mono text-xs">{member.telegram_user_id}</TableCell>
                         <TableCell><Badge variant={member.status === "administrator" || member.status === "creator" ? "default" : "outline"}>{memberStatusLabel(member.status)}</Badge></TableCell>
                         <TableCell className="text-xs text-muted-foreground">{memberPermissions.length ? memberPermissions.join(" · ") : "—"}</TableCell>
-                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{member.joined_at ? new Date(member.joined_at).toLocaleString() : "—"}</TableCell>
-                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{new Date(member.last_seen_at).toLocaleString()}</TableCell>
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.joined_at)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.last_seen_at)}</TableCell>
                         <TableCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void openWarnings(member.telegram_user_id)}><AlertTriangle className="mr-1 size-3" />警告记录</Button>{member.status === "kicked" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unban")}>解封</Button> : member.status === "restricted" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unmute")}>解除禁言</Button> : member.status === "member" ? <><Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "mute")}>禁言</Button><Button size="sm" variant="destructive" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "ban")}>封禁</Button></> : <span className="text-xs text-muted-foreground">不可操作</span>}</div></TableCell>
                       </TableRow>
                     )
@@ -371,7 +371,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                         <span className="text-sm font-medium">{execution.action === "mute" ? `禁言 ${execution.duration_minutes} 分钟` : "封禁"} · 第 {execution.warning_count} 次警告</span>
                       </div>
                       <p className="mt-1 break-words text-xs text-muted-foreground">{execution.detail || "—"}</p>
-                      <time className="text-xs text-muted-foreground">{new Date(execution.updated_at).toLocaleString()}</time>
+                      <time className="text-xs text-muted-foreground">{formatDate(execution.updated_at)}</time>
                     </div>
                     {execution.status === "failed" && <Button size="sm" variant="outline" disabled={warningBusy || !permissions?.can_restrict_members} onClick={() => void retryEscalation(execution)}>重试处罚</Button>}
                   </div>
@@ -430,7 +430,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                   {warnings.map((warning) => (
                     <div key={warning.id} className="flex flex-col gap-1 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
                       <div><p className="text-sm font-medium">{warning.reason}</p><p className="text-xs text-muted-foreground">记录 #{warning.id} · {warning.source === "automatic" ? "自动记录" : "管理员记录"}</p></div>
-                      <time className="text-xs text-muted-foreground">{new Date(warning.created_at).toLocaleString()}</time>
+                      <time className="text-xs text-muted-foreground">{formatDate(warning.created_at)}</time>
                     </div>
                   ))}
                 </div>
