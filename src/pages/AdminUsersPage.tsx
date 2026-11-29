@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { RefreshCw, Search, Users } from "lucide-react"
 
 import { listAdminUsers, setAdminUserStatus, type AdminUser } from "@/lib/api"
@@ -18,12 +18,14 @@ export default function AdminUsersPage() {
   const [busyID,setBusyID]=useState("")
   const [error,setError]=useState("")
   const limit=25
+  const requestSequence=useRef(0)
 
   const refresh=useCallback(async(nextOffset=offset,nextSearch=appliedSearch)=>{
+    const requestID=++requestSequence.current
     setLoading(true);setError("")
-    try { const result=await listAdminUsers(nextSearch,limit,nextOffset);setItems(result.items);setTotal(result.total);setOffset(nextOffset) }
-    catch(cause){setError(cause instanceof Error?cause.message:"读取用户列表失败")}
-    finally{setLoading(false)}
+    try { const result=await listAdminUsers(nextSearch,limit,nextOffset);if(requestID!==requestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(nextOffset) }
+    catch(cause){if(requestID===requestSequence.current)setError(cause instanceof Error?cause.message:"读取用户列表失败")}
+    finally{if(requestID===requestSequence.current)setLoading(false)}
   },[offset,appliedSearch])
 
   useEffect(()=>{void refresh(0,"")},[]) // load once on entry
