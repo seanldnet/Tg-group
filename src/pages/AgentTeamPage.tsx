@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Network, RefreshCw, Search, Users } from "lucide-react"
 import { listAgentTeam, type AgentTeamMember } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -16,11 +16,13 @@ export default function AgentTeamPage(){
  const [offset,setOffset]=useState(0)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState("")
+ const requestSequence=useRef(0)
  const load=useCallback(async(nextOffset=offset,nextSearch=appliedSearch)=>{
+  const requestID=++requestSequence.current
   setLoading(true);setError("")
-  try{const result=await listAgentTeam(nextSearch,limit,nextOffset);setItems(result.items);setTotal(result.total);setOffset(nextOffset)}
-  catch(cause){setError(cause instanceof Error?cause.message:"读取代理团队失败")}
-  finally{setLoading(false)}
+  try{const result=await listAgentTeam(nextSearch,limit,nextOffset);if(requestID!==requestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(nextOffset)}
+  catch(cause){if(requestID===requestSequence.current)setError(cause instanceof Error?cause.message:"读取代理团队失败")}
+  finally{if(requestID===requestSequence.current)setLoading(false)}
  },[offset,appliedSearch])
  useEffect(()=>{void load(0,"")},[])
  async function submitSearch(){const value=search.trim();setAppliedSearch(value);await load(0,value)}
