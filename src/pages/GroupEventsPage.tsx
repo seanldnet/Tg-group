@@ -20,7 +20,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
-function formatDate(value: string | null) {\n  if (!value) return "—"\n  const date = new Date(value)\n  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()\n}\n\nfunction messageTypeLabel(type: string) {
+function formatDate(value: string | null) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
+function messageTypeLabel(type: string) {
   const labels: Record<string, string> = {
     text: "文字",
     photo: "图片",
@@ -88,7 +94,12 @@ export default function GroupEventsPage({ groupID }: { groupID: string }) {
           <CardContent>
             {loading ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载消息日志...</p>
-            ) : items.length === 0 && error ? (\n              <div className="flex flex-col items-center gap-3 py-12 text-center">\n                <p className="text-sm text-destructive">消息日志暂时无法读取。</p>\n                <Button variant="outline" onClick={() => void refresh(true)} disabled={refreshing}>重试加载</Button>\n              </div>\n            ) : items.length === 0 ? (
+            ) : items.length === 0 && error ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <p className="text-sm text-destructive">消息日志暂时无法读取。</p>
+                <Button variant="outline" onClick={() => void refresh(true)} disabled={refreshing}>重试加载</Button>
+              </div>
+            ) : items.length === 0 ? (
               <p className="py-12 text-center text-sm text-muted-foreground">暂无消息记录。Bot 收到群组消息后会自动写入日志。</p>
             ) : (
               <Table>
