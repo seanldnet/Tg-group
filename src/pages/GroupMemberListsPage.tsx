@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ArrowLeft, RefreshCw, Search, ShieldCheck, Trash2 } from "lucide-react"
 
 import { deleteGroupMemberList, listGroupMemberLists, upsertGroupMemberList, type TelegramGroupMemberListEntry } from "@/lib/api"
@@ -28,18 +28,22 @@ export default function GroupMemberListsPage({ groupID }: { groupID: string }) {
   const [reason, setReason] = useState("")
   const [search, setSearch] = useState("")
   const [filterType, setFilterType] = useState<"all" | TelegramGroupMemberListEntry["list_type"]>("all")
+  const requestSequence = useRef(0)
 
   const refresh = useCallback(async (manual = false) => {
+    const requestID = ++requestSequence.current
     setError("")
     if (manual) setRefreshing(true)
     try {
       const response = await listGroupMemberLists(groupID)
-      setItems(response.items)
+      if (requestID === requestSequence.current) setItems(response.items)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "加载成员名单失败")
+      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "加载成员名单失败")
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (requestID === requestSequence.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [groupID])
 
