@@ -422,7 +422,7 @@ export default function App() {
       "/dashboard/agents/commissions": "佣金管理｜TG-Group",
       "/dashboard/agents/api-keys": "代理 API 密钥｜TG-Group",
     }
-    document.title = titles[pathname] || (pathname.startsWith("/dashboard/") ? "业务工作台｜TG-Group" : "页面不存在｜TG-Group")
+    document.title = titles[pathname] || "页面不存在｜TG-Group"
   }, [pathname])
   if (pathname === "/login") return <LoginPage />
   if (pathname === "/register") return <RegisterPage />
