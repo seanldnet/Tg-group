@@ -133,6 +133,10 @@ func (s *Service) ListAIModels(ctx context.Context,tenantID,botID string)([]AIMo
 	response,err:=client.Do(req);if err!=nil{return nil,ErrAIProviderUnavailable};defer response.Body.Close()
 	body,err:=io.ReadAll(io.LimitReader(response.Body,2<<20));if err!=nil{return nil,ErrAIProviderUnavailable}
 	if response.StatusCode<200||response.StatusCode>=300{return nil,fmt.Errorf("%w: provider returned HTTP %d",ErrAIProviderUnavailable,response.StatusCode)}
+	return parseAIModels(body)
+}
+
+func parseAIModels(body []byte)([]AIModel,error){
 	var payload struct{Data []struct{ID string `json:"id"`} `json:"data"`}
 	if err:=json.Unmarshal(body,&payload);err!=nil{return nil,fmt.Errorf("%w: invalid model response",ErrAIProviderUnavailable)}
 	models:=make([]AIModel,0,len(payload.Data));seen:=map[string]bool{}
