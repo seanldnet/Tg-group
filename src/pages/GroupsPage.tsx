@@ -133,7 +133,7 @@ export default function GroupsPage() {
                 </SelectContent>
               </Select>
             </div>
-            {loading ? (
+            {loading || refreshing ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载群组列表...</p>
             ) : items.length === 0 && error ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
