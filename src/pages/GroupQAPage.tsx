@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useState } from "react"
+import { useCallback,useEffect,useRef,useState } from "react"
 import { ArrowLeft,MessageCircleQuestion,Plus,RefreshCw,Save,Trash2 } from "lucide-react"
 import { createGroupRule,deleteGroupRule,listGroupRules,listGroups,updateGroupRule,type TelegramGroup,type TelegramGroupRule } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -25,15 +25,17 @@ export default function GroupQAPage({groupID}:{groupID:string}){
  const [saving,setSaving]=useState(false)
  const [error,setError]=useState("")
  const [notice,setNotice]=useState("")
+ const requestSequence=useRef(0)
  const refresh=useCallback(async()=>{
+  const requestID=++requestSequence.current
   setLoading(true);setError("")
   try{
    const [groupResponse,ruleResponse]=await Promise.all([listGroups(),listGroupRules(groupID)])
    const current=groupResponse.items.find(item=>item.id===groupID)
    if(!current)throw new Error("群组不存在或当前账号无权访问")
-   setGroup(current);setRules(ruleResponse.items.filter(item=>item.rule_type==="qa"))
-  }catch(cause){setError(cause instanceof Error?cause.message:"读取自动问答规则失败")}
-  finally{setLoading(false)}
+   if(requestID===requestSequence.current){setGroup(current);setRules(ruleResponse.items.filter(item=>item.rule_type==="qa"))}
+  }catch(cause){if(requestID===requestSequence.current)setError(cause instanceof Error?cause.message:"读取自动问答规则失败")}
+  finally{if(requestID===requestSequence.current)setLoading(false)}
  },[groupID])
  useEffect(()=>{void refresh()},[refresh])
  function reset(){setEditingID("");setName("自动问答");setTriggers("");setMatchMode("contains");setResponse("");setCaseSensitive(false);setEnabled(true);setPriority("100")}
