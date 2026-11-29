@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { RefreshCw, ShieldCheck } from "lucide-react"
 import { listAccountLicenses, type AccountLicense } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -10,7 +10,8 @@ export default function LicensesPage(){
  const [items,setItems]=useState<AccountLicense[]>([])
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState("")
- const load=useCallback(async()=>{setLoading(true);setError("");try{const result=await listAccountLicenses();setItems(result.items)}catch(err){setError(err instanceof Error?err.message:"读取授权失败")}finally{setLoading(false)}},[])
+ const requestSequence=useRef(0)
+ const load=useCallback(async()=>{const requestID=++requestSequence.current;setLoading(true);setError("");try{const result=await listAccountLicenses();if(requestID!==requestSequence.current)return;setItems(result.items)}catch(err){if(requestID===requestSequence.current)setError(err instanceof Error?err.message:"读取授权失败")}finally{if(requestID===requestSequence.current)setLoading(false)}},[])
  useEffect(()=>{void load()},[load])
  return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
   <div className="flex flex-wrap items-end justify-between gap-3"><div><Badge variant="secondary" className="mb-2">账户业务</Badge><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">我的授权</h1><p className="mt-2 text-sm text-muted-foreground">查看已购买套餐的授权期限与资源额度。授权状态按服务端记录和到期时间展示。</p></div><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading?"animate-spin":""}`}/>刷新</Button></div>
