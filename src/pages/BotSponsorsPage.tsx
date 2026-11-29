@@ -120,7 +120,7 @@ export default function BotSponsorsPage() {
                     <p className="mt-1 text-xs text-muted-foreground">{[sponsor.trigger_schedule ? `定时（每 ${sponsor.interval_minutes} 分钟）` : null, sponsor.trigger_on_join ? "新成员入群" : null, sponsor.trigger_on_idle ? `群聊沉寂（${sponsor.idle_minutes} 分钟）` : null].filter(Boolean).join(" · ") || "未配置触发方式"} · 冷却 {sponsor.cooldown_minutes} 分钟</p>
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <Button asChild size="sm" variant="outline"><a href={`/dashboard/bots/${bot.id}`}>编辑配置</a></Button>
+                    <Button asChild size="sm" variant="outline"><a href={`/dashboard/bots/${bot.id}/settings`}>编辑配置</a></Button>
                     <Button asChild size="sm" variant="ghost"><a href={`/dashboard/bots/${bot.id}/sponsors/${sponsor.id}/deliveries`}>发送记录 <ExternalLink className="ml-1 size-3.5"/></a></Button>
                   </div>
                 </article>
