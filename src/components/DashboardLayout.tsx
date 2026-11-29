@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import {
-  Activity, Bot, ChevronRight, ClipboardList, CreditCard, FileText,
+  Activity, Bot, ChevronRight, ClipboardList, CreditCard, Crown, FileText,
   LayoutDashboard, Link2, LogOut, Menu, Network, Package,
   Receipt, Settings, ShieldCheck, UsersRound,
   Wallet, Webhook, X, UserRound, ChartNoAxesCombined, type LucideIcon,
