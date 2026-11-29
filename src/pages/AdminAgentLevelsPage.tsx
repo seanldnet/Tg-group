@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertCircle, Check, Pencil, Plus, RefreshCw } from "lucide-react"
 import { createAdminAgentLevel, listAdminAgentLevels, updateAdminAgentLevel, type AgentLevel } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -19,17 +19,20 @@ export default function AdminAgentLevelsPage() {
   const [notice, setNotice] = useState("")
   const [editingID, setEditingID] = useState("")
   const [form, setForm] = useState(emptyForm)
+  const requestSequence = useRef(0)
 
   const load = useCallback(async () => {
+    const requestID = ++requestSequence.current
     setLoading(true)
     setError("")
     try {
       const result = await listAdminAgentLevels()
+      if (requestID !== requestSequence.current) return
       setItems(result.items)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "读取代理等级失败")
+      if (requestID === requestSequence.current) setError(err instanceof Error ? err.message : "读取代理等级失败")
     } finally {
-      setLoading(false)
+      if (requestID === requestSequence.current) setLoading(false)
     }
   }, [])
 
