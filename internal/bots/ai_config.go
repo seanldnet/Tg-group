@@ -81,7 +81,7 @@ func (s *Service) GetAIConfig(ctx context.Context,tenantID,botID string)(AIConfi
 	return result,nil
 }
 
-func (s *Service) SaveAIConfig(ctx context.Context,tenantID,botID string,input AIConfigInput)(AIConfig,error){
+func (s *Service) SaveAIConfig(ctx context.Context,tenantID,botID,actorUserID string,input AIConfigInput)(AIConfig,error){
 	provider,ok:=aiProviderByID(input.Provider)
 	if !ok||(input.Enabled&&input.Model=="")||len(input.Model)>160||strings.TrimSpace(input.Model)!=input.Model||strings.ContainsAny(input.Model,"\r\n")||len(input.APIKey)>4096||strings.TrimSpace(input.APIKey)!=input.APIKey {
 		return AIConfig{},ErrInvalidAIConfig
@@ -102,11 +102,17 @@ func (s *Service) SaveAIConfig(ctx context.Context,tenantID,botID string,input A
 		ciphertext:=s.aead.Seal(nil,nonce,[]byte(input.APIKey),aad)
 		oldCiphertext,oldNonce=ciphertext,nonce
 	}
-	if _,err:=s.pool.Exec(ctx,`INSERT INTO telegram_bot_ai_configs(bot_id,tenant_id,provider,model,api_key_ciphertext,api_key_nonce,enabled,updated_at)
+	tx,err:=s.pool.Begin(ctx);if err!=nil{return AIConfig{},fmt.Errorf("begin Bot AI config transaction: %w",err)}
+	defer tx.Rollback(ctx)
+	if _,err:=tx.Exec(ctx,`INSERT INTO telegram_bot_ai_configs(bot_id,tenant_id,provider,model,api_key_ciphertext,api_key_nonce,enabled,updated_at)
 		VALUES($1,$2,$3,$4,$5,$6,$7,now()) ON CONFLICT(bot_id) DO UPDATE SET tenant_id=EXCLUDED.tenant_id,
 		provider=EXCLUDED.provider,model=EXCLUDED.model,api_key_ciphertext=EXCLUDED.api_key_ciphertext,
 		api_key_nonce=EXCLUDED.api_key_nonce,enabled=EXCLUDED.enabled,updated_at=now()`,
 		botID,tenantID,provider.ID,input.Model,oldCiphertext,oldNonce,input.Enabled);err!=nil{return AIConfig{},fmt.Errorf("save Bot AI config: %w",err)}
+	if _,err:=tx.Exec(ctx,`INSERT INTO audit_logs(tenant_id,actor_user_id,action,resource_type,resource_id,metadata)
+		VALUES($1,$2,'bot.ai_config.update','telegram_bot',$3,jsonb_build_object('provider',$4::text,'model',$5::text,'enabled',$6::boolean,'key_rotated',$7::boolean))`,
+		tenantID,actorUserID,botID,provider.ID,input.Model,input.Enabled,input.APIKey!="");err!=nil{return AIConfig{},fmt.Errorf("audit Bot AI config update: %w",err)}
+	if err:=tx.Commit(ctx);err!=nil{return AIConfig{},fmt.Errorf("commit Bot AI config: %w",err)}
 	return s.GetAIConfig(ctx,tenantID,botID)
 }
 
