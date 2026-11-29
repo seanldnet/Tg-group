@@ -73,6 +73,7 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("GET /api/v1/admin/plans",h.adminPlans)
 	mux.HandleFunc("POST /api/v1/admin/plans",h.createAdminPlan)
 	mux.HandleFunc("PATCH /api/v1/admin/plans/{planID}",h.updateAdminPlan)
+	mux.HandleFunc("GET /api/v1/audit",h.tenantAudit)
 	mux.HandleFunc("GET /api/v1/admin/finance/summary",h.adminFinanceSummary)
 	mux.HandleFunc("GET /api/v1/admin/finance/ledger",h.adminFinanceLedger)
 	mux.HandleFunc("GET /api/v1/admin/orders",h.adminOrders)
@@ -1044,6 +1045,17 @@ func (h *Handler) adminAgents(w http.ResponseWriter,r *http.Request) {
 	if raw:=r.URL.Query().Get("offset");raw!="" { value,err:=strconv.Atoi(raw);if err!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value }
 	items,total,err:=h.auth.ListAdminAgents(r.Context(),r.URL.Query().Get("search"),limit,offset)
 	if err!=nil { h.logger.Error("list platform agents","error",err);writeError(w,http.StatusInternalServerError,"读取代理列表失败");return }
+	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
+}
+func (h *Handler) tenantAudit(w http.ResponseWriter,r *http.Request) {
+	if !h.requireAuthStore(w){return}
+	user,err:=h.auth.Authenticate(r.Context(),bearerToken(r));if err!=nil{writeError(w,http.StatusUnauthorized,"unauthorized");return}
+	if user.Role!="admin"&&user.Role!="agent"{writeError(w,http.StatusForbidden,"仅管理员和代理可查看业务审计记录");return}
+	limit,offset:=25,0
+	if raw:=r.URL.Query().Get("limit");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<1||value>100{writeError(w,http.StatusBadRequest,"limit must be between 1 and 100");return};limit=value}
+	if raw:=r.URL.Query().Get("offset");raw!=""{value,e:=strconv.Atoi(raw);if e!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value}
+	items,total,err:=h.auth.ListTenantAuditLogs(r.Context(),user.TenantID,r.URL.Query().Get("search"),limit,offset)
+	if err!=nil{h.logger.Error("list tenant audit logs","error",err);writeError(w,http.StatusInternalServerError,"读取业务审计记录失败");return}
 	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
 }
 func (h *Handler) adminUsers(w http.ResponseWriter,r *http.Request) {
