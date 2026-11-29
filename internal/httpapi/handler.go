@@ -103,6 +103,10 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("GET /api/v1/bots/{botID}/ai",h.getBotAIConfig)
 	mux.HandleFunc("PUT /api/v1/bots/{botID}/ai",h.saveBotAIConfig)
 	mux.HandleFunc("GET /api/v1/bots/{botID}/ai/models",h.listBotAIModels)
+	mux.HandleFunc("GET /api/v1/bots/{botID}/sponsors",h.listBotSponsors)
+	mux.HandleFunc("POST /api/v1/bots/{botID}/sponsors",h.createBotSponsor)
+	mux.HandleFunc("PUT /api/v1/bots/{botID}/sponsors/{sponsorID}",h.updateBotSponsor)
+	mux.HandleFunc("DELETE /api/v1/bots/{botID}/sponsors/{sponsorID}",h.deleteBotSponsor)
 	mux.HandleFunc("GET /api/v1/groups",h.listGroups)
 	mux.HandleFunc("GET /api/v1/groups/{groupID}/events",h.listGroupEvents)
 	mux.HandleFunc("GET /api/v1/groups/{groupID}/members",h.listGroupMembers)
@@ -1011,6 +1015,31 @@ func (h *Handler) writeBotAIError(w http.ResponseWriter,err error){
 	case errors.Is(err,bots.ErrAIProviderUnavailable):writeError(w,http.StatusBadGateway,"AI 服务商暂时无法返回模型列表，请检查密钥或稍后重试")
 	default:h.logger.Error("Bot AI configuration request failed","error",err);writeError(w,http.StatusInternalServerError,"Bot AI 配置操作失败")
 	}
+}
+func (h *Handler) listBotSponsors(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	items,err:=h.bots.ListSponsors(r.Context(),user.TenantID,r.PathValue("botID"));if err!=nil{h.writeBotSponsorError(w,err);return};writeJSON(w,http.StatusOK,map[string]any{"items":items})
+}
+
+func (h *Handler) createBotSponsor(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	var input bots.SponsorInput;if !decodeJSON(w,r,&input){return}
+	item,err:=h.bots.CreateSponsor(r.Context(),user.TenantID,r.PathValue("botID"),user.ID,input);if err!=nil{h.writeBotSponsorError(w,err);return};writeJSON(w,http.StatusCreated,item)
+}
+
+func (h *Handler) updateBotSponsor(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	var input bots.SponsorInput;if !decodeJSON(w,r,&input){return}
+	item,err:=h.bots.UpdateSponsor(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("sponsorID"),user.ID,input);if err!=nil{h.writeBotSponsorError(w,err);return};writeJSON(w,http.StatusOK,item)
+}
+
+func (h *Handler) deleteBotSponsor(w http.ResponseWriter,r *http.Request){
+	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
+	if err:=h.bots.DeleteSponsor(r.Context(),user.TenantID,r.PathValue("botID"),r.PathValue("sponsorID"),user.ID);err!=nil{h.writeBotSponsorError(w,err);return};w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) writeBotSponsorError(w http.ResponseWriter,err error){
+	switch{case errors.Is(err,bots.ErrNotFound):writeError(w,http.StatusNotFound,"Bot, group or sponsor not found");case errors.Is(err,bots.ErrInvalidSponsor):writeError(w,http.StatusBadRequest,"invalid sponsor content, URL or trigger configuration");default:h.logger.Error("Bot sponsor request failed","error",err);writeError(w,http.StatusInternalServerError,"机器人赞助商配置操作失败")}
 }
 func (h *Handler) addBot(w http.ResponseWriter,r *http.Request){
 	if !h.botServicesReady(w){return}

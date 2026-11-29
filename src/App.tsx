@@ -440,7 +440,7 @@ export default function App() {
   else if (pathname === "/dashboard/security/password") page = <SecurityPage section="password" />
   else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
   else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
-  else if (pathname === "/dashboard/bots") page = <BotsPage />
+  else if (pathname === "/dashboard/bots" || ["/dashboard/ai","/dashboard/admin/ai","/dashboard/tasks","/dashboard/bot-sponsors"].includes(pathname)) page = <BotsPage />
   else if (pathname === "/dashboard/groups") page = <GroupsPage />
   else {
     const groupEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/events$/i)
