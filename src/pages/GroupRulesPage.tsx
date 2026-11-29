@@ -48,7 +48,6 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [deletingID, setDeletingID] = useState("")
-  const [deletingID, setDeletingID] = useState("")
   const [error, setError] = useState("")
   const [editingID, setEditingID] = useState("")
   const [ruleType, setRuleType] = useState<RuleType>("keyword_filter")
