@@ -50,6 +50,7 @@ import PlanCatalogPage from "@/pages/PlanCatalogPage"
 import OrdersPage from "@/pages/OrdersPage"
 import LicensesPage from "@/pages/LicensesPage"
 import NotFoundPage from "@/pages/NotFoundPage"
+import UnderDevelopmentPage from "@/pages/UnderDevelopmentPage"
 import AdminFinancePage from "@/pages/AdminFinancePage"
 import TenantAuditPage from "@/pages/TenantAuditPage"
 import AdminAuditPage from "@/pages/AdminAuditPage"
@@ -451,7 +452,8 @@ export default function App() {
   else if (pathname === "/dashboard/security/password") page = <SecurityPage section="password" />
   else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
   else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
-  else if (pathname === "/dashboard/bots" || ["/dashboard/ai","/dashboard/admin/ai","/dashboard/bot-sponsors"].includes(pathname)) page = <BotsPage />
+  else if (pathname === "/dashboard/bots") page = <BotsPage />
+  else if (["/dashboard/ai", "/dashboard/admin/ai", "/dashboard/bot-sponsors"].includes(pathname)) page = <UnderDevelopmentPage pathname={pathname} />
   else if (pathname === "/dashboard/tasks") page = <ScheduledTasksPage />
   else if (pathname === "/dashboard/agents/commissions") page = <CommissionsPage />
   else if (pathname === "/dashboard/agents/api-keys") page = <AgentAPIKeysPage />
