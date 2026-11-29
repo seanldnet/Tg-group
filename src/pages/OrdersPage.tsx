@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { RefreshCw, Receipt } from "lucide-react"
 import { listAccountOrders, type AccountOrder } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -13,11 +13,13 @@ export default function OrdersPage(){
  const [offset,setOffset]=useState(0)
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState("")
+ const requestSequence=useRef(0)
  const load=useCallback(async(next=offset)=>{
+  const requestID=++requestSequence.current
   setLoading(true);setError("")
-  try{const result=await listAccountOrders(limit,next);setItems(result.items);setTotal(result.total);setOffset(next)}
-  catch(err){setError(err instanceof Error?err.message:"读取订单失败")}
-  finally{setLoading(false)}
+  try{const result=await listAccountOrders(limit,next);if(requestID!==requestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(next)}
+  catch(err){if(requestID===requestSequence.current)setError(err instanceof Error?err.message:"读取订单失败")}
+  finally{if(requestID===requestSequence.current)setLoading(false)}
  },[offset])
  useEffect(()=>{void load(0)},[])
  const pages=Math.max(1,Math.ceil(total/limit))
