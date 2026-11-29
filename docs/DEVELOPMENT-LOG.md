@@ -1377,3 +1377,8 @@
 - 检查 `src/pages/UnderDevelopmentPage.tsx`：文件保留旧模块路径描述，其中存在平台级 AI/赞助商等旧文案；当前 App 路由未使用该组件，但属于过期死代码，后续清理时需同步修正文案或移除，避免未来误接入旧架构。
 - 检查最新 CI run `46308404541`：前端依赖安装与 Build step 已成功；Go test/vet job 的 Test step 尚在执行，Vet 尚未开始。因此当前只记录前端构建通过，整体 CI 保持 pending/in progress。
 - 本轮继续审计未修改业务代码，避免在未完成路由/API 盘点前盲目覆盖页面；下一批按通用骨架页面优先级推进真实业务闭环，并逐项更新状态。
+
+## 2026-11-30：CI 状态复核
+
+- 复查后确认提交 `8eb3737119ca3e1ec8341fb5c095fc963c2ce2e8` 对应 CI run `46308404541` 已完成且 conclusion=success；前端 Build 与 Go test/vet 全部通过。
+- 本轮随后更新开发计划与日志，最新提交 `daf778f95e1078f2e39d51fe3f3dee6fdc783a8c` 已触发 CI run `46308501541`；读取时状态 queued，等待其独立完成。不得把前一提交的 CI success 当作最新提交的 CI 结果。
