@@ -77,6 +77,7 @@ func NewHandlerWithPayments(logger *slog.Logger, authService *auth.Service, botS
 	mux.HandleFunc("GET /api/v1/admin/orders",h.adminOrders)
 	mux.HandleFunc("GET /api/v1/admin/licenses",h.adminLicenses)
 	mux.HandleFunc("PATCH /api/v1/admin/licenses/{licenseID}/status",h.updateAdminLicenseStatus)
+	mux.HandleFunc("GET /api/v1/admin/agents",h.adminAgents)
 	mux.HandleFunc("GET /api/v1/admin/agent-levels",h.adminAgentLevels)
 	mux.HandleFunc("GET /api/v1/admin/payment-channels",h.adminPaymentChannels)
 	mux.HandleFunc("GET /api/v1/admin/payment-recharges",h.adminPaymentRecharges)
@@ -1022,6 +1023,17 @@ func (h *Handler) writeBotError(w http.ResponseWriter,err error){
 	}
 }
 
+func (h *Handler) adminAgents(w http.ResponseWriter,r *http.Request) {
+	if h.auth == nil { writeError(w,http.StatusServiceUnavailable,"authentication service unavailable"); return }
+	user,ok:=h.currentUser(w,r);if !ok{return}
+	if user.Role!="admin" { writeError(w,http.StatusForbidden,"platform administrator permission required"); return }
+	limit,offset:=25,0
+	if raw:=r.URL.Query().Get("limit");raw!="" { value,err:=strconv.Atoi(raw);if err!=nil||value<1||value>100{writeError(w,http.StatusBadRequest,"limit must be between 1 and 100");return};limit=value }
+	if raw:=r.URL.Query().Get("offset");raw!="" { value,err:=strconv.Atoi(raw);if err!=nil||value<0{writeError(w,http.StatusBadRequest,"offset must be a non-negative integer");return};offset=value }
+	items,total,err:=h.auth.ListAdminAgents(r.Context(),r.URL.Query().Get("search"),limit,offset)
+	if err!=nil { h.logger.Error("list platform agents","error",err);writeError(w,http.StatusInternalServerError,"读取代理列表失败");return }
+	writeJSON(w,http.StatusOK,map[string]any{"items":items,"total":total,"limit":limit,"offset":offset})
+}
 func (h *Handler) adminUsers(w http.ResponseWriter,r *http.Request) {
 	if h.auth == nil { writeError(w,http.StatusServiceUnavailable,"authentication service unavailable"); return }
 	user,ok:=h.currentUser(w,r);if !ok{return}
