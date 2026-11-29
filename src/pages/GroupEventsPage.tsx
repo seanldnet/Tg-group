@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ArrowLeft, RefreshCw } from "lucide-react"
 
 import { listGroupEvents, type TelegramGroupMessageEvent } from "@/lib/api"
@@ -40,18 +40,22 @@ export default function GroupEventsPage({ groupID }: { groupID: string }) {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState("")
+  const requestSequence = useRef(0)
 
   const refresh = useCallback(async (manual = false) => {
+    const requestID = ++requestSequence.current
     setError("")
     if (manual) setRefreshing(true)
     try {
       const response = await listGroupEvents(groupID, 100)
-      setItems(response.items)
+      if (requestID === requestSequence.current) setItems(response.items)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "加载消息日志失败")
+      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "加载消息日志失败")
     } finally {
-      setLoading(false)
-      setRefreshing(false)
+      if (requestID === requestSequence.current) {
+        setLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [groupID])
 
