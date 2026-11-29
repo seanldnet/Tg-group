@@ -25,7 +25,6 @@ const account: NavItem[] = [
 ]
 const business: NavItem[] = [
   { href: "/dashboard/agents", label: "代理管理", icon: Network },
-  { href: "/dashboard/agents/levels", label: "代理等级", icon: Crown },
   { href: "/dashboard/agents/commissions", label: "佣金管理", icon: Wallet },
   { href: "/dashboard/agents/api-keys", label: "代理 API", icon: Webhook },
   { href: "/dashboard/plans", label: "套餐管理", icon: Package },
