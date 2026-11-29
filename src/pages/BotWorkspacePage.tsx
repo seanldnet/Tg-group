@@ -121,7 +121,7 @@ export default function BotWorkspacePage({botID}:{botID:string}){
     <div className="rounded-lg border p-4"><p className="font-medium">群管与安全规则</p><p className="mt-1 text-xs text-muted-foreground">群规、成员管理、入群验证、警告处罚与事件记录。现有群组规则继续按群组独立保存。</p><Badge className="mt-3" variant="secondary">已有部分能力</Badge></div>
     <div className="rounded-lg border p-4"><p className="font-medium">自动问答</p><p className="mt-1 text-xs text-muted-foreground">从下方对应群组的“自动问答”入口配置触发词和回复，规则按群组独立保存。</p><Badge className="mt-3" variant="secondary">已接入群组设置</Badge></div>
     <div className="rounded-lg border p-4"><p className="font-medium">赞助商</p><p className="mt-1 text-xs text-muted-foreground">管理该机器人的赞助内容与展示触发条件。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
-    <div className="rounded-lg border p-4"><p className="font-medium">自动化任务</p><p className="mt-1 text-xs text-muted-foreground">按机器人配置定时发布、提醒和周期任务。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
+    <div className="rounded-lg border p-4"><p className="font-medium">自动化任务</p><p className="mt-1 text-xs text-muted-foreground">按机器人配置定时发布、提醒和周期任务。</p><Button asChild size="sm" variant="outline" className="mt-3"><a href={`/dashboard/bots/${botID}/tasks`}>打开任务管理</a></Button><Badge className="mt-3" variant="outline">调度 API 待接入</Badge></div>
     <div className="rounded-lg border p-4"><p className="font-medium">消息与 AI 处理</p><p className="mt-1 text-xs text-muted-foreground">审核、自动回复等能力使用当前机器人的 AI 服务配置。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
    </CardContent></Card>
   </>}
