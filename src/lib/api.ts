@@ -1061,3 +1061,11 @@ export function deleteBotSponsor(botID:string,sponsorID:string){return request<v
 
 export type BotSponsorDelivery = { id:string; group_id:string; group_title:string; trigger_type:"schedule"|"join"|"idle"; status:"pending"|"succeeded"|"failed"|"skipped"; telegram_message_id:number|null; error_message:string; created_at:string; completed_at:string|null }
 export function listBotSponsorDeliveries(botID:string,sponsorID:string,limit=20,offset=0){const params=new URLSearchParams({limit:String(limit),offset:String(offset)});return request<{items:BotSponsorDelivery[];total:number;limit:number;offset:number}>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors/${encodeURIComponent(sponsorID)}/deliveries?${params.toString()}`,{headers:authenticatedHeaders()})}
+
+
+export type BotTask = { id:string; bot_id:string; group_id:string|null; name:string; task_type:"scheduled_message"; message_text:string; interval_minutes:number; enabled:boolean; next_run_at:string|null; last_run_at:string|null; created_at:string; updated_at:string }
+export type BotTaskInput = { group_id:string; name:string; task_type:"scheduled_message"; message_text:string; interval_minutes:number; enabled:boolean }
+export function listBotTasks(botID:string){return request<{items:BotTask[]}>(`/api/v1/bots/${encodeURIComponent(botID)}/tasks`,{headers:authenticatedHeaders()})}
+export function createBotTask(botID:string,input:BotTaskInput){return request<BotTask>(`/api/v1/bots/${encodeURIComponent(botID)}/tasks`,{method:"POST",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
+export function updateBotTask(botID:string,taskID:string,input:BotTaskInput){return request<BotTask>(`/api/v1/bots/${encodeURIComponent(botID)}/tasks/${encodeURIComponent(taskID)}`,{method:"PUT",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
+export function deleteBotTask(botID:string,taskID:string){return request<void>(`/api/v1/bots/${encodeURIComponent(botID)}/tasks/${encodeURIComponent(taskID)}`,{method:"DELETE",headers:authenticatedHeaders()})}
