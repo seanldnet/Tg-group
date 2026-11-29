@@ -93,7 +93,7 @@ export default function AIOverviewPage() {
                     <p className="mt-1 text-xs text-muted-foreground">{bot.username ? `@${bot.username}` : "未设置用户名"} · {bot.status === "active" ? "Bot 运行中" : "Bot 已停用"}</p>
                     {configError ? <p className="mt-2 text-xs text-destructive">配置读取失败：{configError}</p> : config ? <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>{providerName(config.provider)} · {config.model || "尚未选择模型"}</span><span>·</span>{config.key_configured ? <span className="inline-flex items-center gap-1"><ShieldCheck className="size-3"/>密钥已配置</span> : "尚未配置密钥"}</p> : null}
                   </div>
-                  <Button asChild size="sm" variant="outline"><a href={`/dashboard/bots/${bot.id}`}>管理 AI 设置</a></Button>
+                  <Button asChild size="sm" variant="outline"><a href={`/dashboard/bots/${bot.id}/settings`}>管理 AI 设置</a></Button>
                 </article>
               ))}
             </div>
