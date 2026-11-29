@@ -10,7 +10,6 @@ import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/com
 import { Textarea } from "@/components/ui/textarea"
 
 type QAConfig={triggers:string[];match_mode:"exact"|"contains"|"prefix";response:string;case_sensitive:boolean}
-const emptyConfig=():QAConfig=>({triggers:[],match_mode:"contains",response:"",case_sensitive:false})
 export default function GroupQAPage({groupID}:{groupID:string}){
  const [group,setGroup]=useState<TelegramGroup|null>(null)
  const [rules,setRules]=useState<TelegramGroupRule[]>([])
