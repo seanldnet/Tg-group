@@ -65,7 +65,19 @@ export default function BotWorkspacePage({botID}:{botID:string}){
   finally{setLoadingModels(false)}
  }
  async function saveSponsor(){
-  setSavingSponsor(true);setError("");setNotice("")
+  setError("");setNotice("")
+  if(!sponsorDraft.name.trim()||!sponsorDraft.content.trim()){setError("请填写赞助商名称和展示内容");return}
+  if(!sponsorDraft.trigger_schedule&&!sponsorDraft.trigger_on_join&&!sponsorDraft.trigger_on_idle){setError("至少启用一种赞助商触发方式");return}
+  if(sponsorDraft.media_url&&!isValidHttpUrl(sponsorDraft.media_url.trim())){setError("图片链接必须是有效的 HTTP 或 HTTPS 地址");return}
+  if(Boolean(sponsorDraft.button_text.trim())!==Boolean(sponsorDraft.button_url.trim())){setError("按钮文案和按钮链接必须同时填写");return}
+  if(sponsorDraft.button_url&&!isValidHttpUrl(sponsorDraft.button_url.trim())){setError("按钮链接必须是有效的 HTTP 或 HTTPS 地址");return}
+  const bounds = [
+   [sponsorDraft.interval_minutes,60,10080,"推送间隔"],
+   [sponsorDraft.idle_minutes,5,10080,"沉寂分钟数"],
+   [sponsorDraft.cooldown_minutes,1,10080,"触发冷却"],
+  ] as const
+  for(const [value,min,max,label] of bounds){if(!Number.isInteger(value)||value<min||value>max){setError(`${label}必须为 ${min}–${max} 的整数`);return}}
+  setSavingSponsor(true)
   try{
    if(editingSponsorID){await updateBotSponsor(botID,editingSponsorID,sponsorDraft);setNotice("赞助商配置已更新")}
    else{await createBotSponsor(botID,sponsorDraft);setNotice("赞助商配置已创建")}
