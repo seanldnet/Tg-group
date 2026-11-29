@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useState } from "react"
+import { useCallback,useEffect,useRef,useState } from "react"
 import { ArrowLeft,Bot,BrainCircuit,Loader2,RefreshCw,Save,ShieldCheck,Users } from "lucide-react"
 import { botAIProviders,createBotSponsor,deleteBotSponsor,getBotAIConfig,listBotAIModels,listBotSponsors,listBots,listGroups,saveBotAIConfig,updateBotSponsor,type BotAIConfig,type BotAIModel,type BotSponsor,type BotSponsorInput,type TelegramBot,type TelegramGroup } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -29,18 +29,25 @@ export default function BotWorkspacePage({botID}:{botID:string}){
  const [loadingModels,setLoadingModels]=useState(false)
  const [error,setError]=useState("")
  const [notice,setNotice]=useState("")
+ const requestSequence=useRef(0)
  const load=useCallback(async()=>{
+  const requestID=++requestSequence.current
   setLoading(true);setError("")
   try{
    const [botsResponse,groupsResponse,aiConfig,sponsorResponse]=await Promise.all([listBots(),listGroups(),getBotAIConfig(botID),listBotSponsors(botID)])
+   if(requestID!==requestSequence.current)return
    const current=botsResponse.items.find(item=>item.id===botID)
    if(!current)throw new Error("当前机器人不存在或无权访问")
    setBot(current);setGroups(groupsResponse.items.filter(group=>group.bot_id===botID))
-   setSponsors(sponsorResponse.items);setConfig(aiConfig);setProvider(aiConfig.provider||"openai");setModel(aiConfig.model||"");setEnabled(aiConfig.enabled);if(aiConfig.key_configured){try{const available=await listBotAIModels(botID);setModels(available.items)}catch{setModels([])}}
-  }catch(cause){setError(cause instanceof Error?cause.message:"读取机器人设置失败")}
-  finally{setLoading(false)}
+   setSponsors(sponsorResponse.items);setConfig(aiConfig);setProvider(aiConfig.provider||"openai");setModel(aiConfig.model||"");setEnabled(aiConfig.enabled)
+   if(aiConfig.key_configured){
+    try{const available=await listBotAIModels(botID);if(requestID===requestSequence.current)setModels(available.items)}
+    catch{if(requestID===requestSequence.current)setModels([])}
+   }else{setModels([])}
+  }catch(cause){if(requestID===requestSequence.current)setError(cause instanceof Error?cause.message:"读取机器人设置失败")}
+  finally{if(requestID===requestSequence.current)setLoading(false)}
  },[botID])
- useEffect(()=>{void load()},[load])
+ useEffect(()=>{void load();return()=>{requestSequence.current++}},[load])
  async function fetchModels(){
   setLoadingModels(true);setError("");setNotice("")
   try{
