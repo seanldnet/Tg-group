@@ -1513,3 +1513,10 @@
 - Go test 与 go vet job 均成功；失败原因限定为前端导航图标 import 遗漏。
 - 已在 `src/components/DashboardLayout.tsx` 恢复 `Crown` import，提交 `fc6b923d7f8949a1d0eff3f923d0cc45edf9be7d`；本次修复提交的 CI 尚待 Actions 实际结果确认。
 - 下一步继续逐页替换 `BusinessWorkspacePage` 通用占位模块。代理 API 密钥需先落实哈希存储、一次性明文展示、轮换/撤销、scope 和调用审计；数据统计需先确认可靠事件数据源和聚合口径。佣金仍须先确认资金规则，不能自行编造比例或结算规则。
+
+
+## 2026-11-30：代理等级旧路由兼容
+
+- 将旧路径 `/dashboard/agents/levels` 映射到现有 `AgentCenterPage`，并补充页面标题，确保历史书签进入用户自己的代理等级与升级页面，而不是通用占位工作区。
+- 平台管理员的代理等级目录仍独立使用 `/dashboard/admin/agent-levels`，未改变管理员权限边界。
+- 该修改仅为路由兼容，不代表代理佣金/API 密钥/统计页面已完成。
