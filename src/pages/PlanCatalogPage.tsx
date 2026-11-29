@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertCircle, Check, Pencil, Plus, RefreshCw } from "lucide-react"
 import { createAdminPlan, getAgentAccount, listAdminPlans, listPlans, purchasePlanWithWallet, updateAdminPlan, type Plan } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -21,23 +21,30 @@ export default function PlanCatalogPage({ admin = false }: { admin?: boolean }) 
   const [walletBalance,setWalletBalance]=useState<number|null>(null)
   const [purchasingID,setPurchasingID]=useState("")
   const [form,setForm]=useState(emptyForm)
+  const loadSequence=useRef(0)
+  const actionSequence=useRef(0)
 
   const load=useCallback(async()=>{
+    const requestID=++loadSequence.current
     setLoading(true);setError("")
-    try { if(admin){const result=await listAdminPlans();setItems(result.items)}else{const [result,account]=await Promise.all([listPlans(),getAgentAccount()]);setItems(result.items);setWalletBalance(account.wallet_balance_usdt)} }
-    catch(err){setError(err instanceof Error?err.message:"读取套餐目录失败")}
-    finally{setLoading(false)}
+    try {
+      if(admin){const result=await listAdminPlans();if(requestID===loadSequence.current)setItems(result.items)}
+      else{const [result,account]=await Promise.all([listPlans(),getAgentAccount()]);if(requestID===loadSequence.current){setItems(result.items);setWalletBalance(account.wallet_balance_usdt)}}
+    }
+    catch(err){if(requestID===loadSequence.current)setError(err instanceof Error?err.message:"读取套餐目录失败")}
+    finally{if(requestID===loadSequence.current)setLoading(false)}
   },[admin])
-  useEffect(()=>{void load()},[load])
+  useEffect(()=>{void load();return()=>{loadSequence.current+=1;actionSequence.current+=1}},[load])
 
   async function buy(item:Plan){
+    const requestID=++actionSequence.current
     setPurchasingID(item.id);setError("");setNotice("")
     try{
       const order=await purchasePlanWithWallet(item.id,crypto.randomUUID())
-      setNotice(`购买成功，订单 ${order.order_no} 已支付，套餐授权已自动开通/续期。`)
-      await load()
-    }catch(err){setError(err instanceof Error?err.message:"套餐购买失败")}
-    finally{setPurchasingID("")}
+      if(requestID===actionSequence.current)setNotice(`购买成功，订单 ${order.order_no} 已支付，套餐授权已自动开通/续期。`)
+      if(requestID===actionSequence.current)await load()
+    }catch(err){if(requestID===actionSequence.current)setError(err instanceof Error?err.message:"套餐购买失败")}
+    finally{if(requestID===actionSequence.current)setPurchasingID("")}
   }
 
   function edit(item:Plan){
@@ -56,14 +63,15 @@ export default function PlanCatalogPage({ admin = false }: { admin?: boolean }) 
     let features:Record<string,unknown>
     try{const parsed:unknown=JSON.parse(form.features||"{}");if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error();features=parsed as Record<string,unknown>}
     catch{setError("功能配置必须是有效的 JSON 对象。");return}
+    const requestID=++actionSequence.current
     setSaving(true)
     try{
       const input={name:form.name,description:form.description,price_usdt:Number(form.price),duration_days:Number(form.days),bot_limit:Number(form.bots),group_limit:Number(form.groups),features,sort_order:Number(form.sort),enabled:form.enabled}
-      if(editingID){await updateAdminPlan(editingID,input);setNotice("套餐配置已保存。")}
-      else{await createAdminPlan({code:form.code,...input});setNotice("套餐已创建。")}
-      reset();setNotice(editingID?"套餐配置已保存。":"套餐已创建。");await load()
-    }catch(err){setError(err instanceof Error?err.message:"保存套餐失败")}
-    finally{setSaving(false)}
+      if(editingID)await updateAdminPlan(editingID,input)
+      else await createAdminPlan({code:form.code,...input})
+      if(requestID===actionSequence.current){reset();setNotice(editingID?"套餐配置已保存。":"套餐已创建。");await load()}
+    }catch(err){if(requestID===actionSequence.current)setError(err instanceof Error?err.message:"保存套餐失败")}
+    finally{if(requestID===actionSequence.current)setSaving(false)}
   }
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
