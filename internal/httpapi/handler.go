@@ -994,7 +994,7 @@ func (h *Handler) getBotAIConfig(w http.ResponseWriter,r *http.Request){
 func (h *Handler) saveBotAIConfig(w http.ResponseWriter,r *http.Request){
 	if !h.botServicesReady(w){return};user,ok:=h.currentUser(w,r);if !ok{return}
 	var input bots.AIConfigInput;if !decodeJSON(w,r,&input){return}
-	result,err:=h.bots.SaveAIConfig(r.Context(),user.TenantID,r.PathValue("botID"),input);if err!=nil{h.writeBotAIError(w,err);return};writeJSON(w,http.StatusOK,result)
+	result,err:=h.bots.SaveAIConfig(r.Context(),user.TenantID,r.PathValue("botID"),user.ID,input);if err!=nil{h.writeBotAIError(w,err);return};writeJSON(w,http.StatusOK,result)
 }
 
 func (h *Handler) listBotAIModels(w http.ResponseWriter,r *http.Request){
