@@ -36,6 +36,7 @@ import PersonalCenterPage from "@/pages/PersonalCenterPage"
 import BusinessWorkspacePage from "@/pages/BusinessWorkspacePage"
 import AgentCenterPage from "@/pages/AgentCenterPage"
 import AdminAgentLevelsPage from "@/pages/AdminAgentLevelsPage"
+import AdminAgentsPage from "@/pages/AdminAgentsPage"
 import AdminPaymentsPage from "@/pages/AdminPaymentsPage"
 import WalletPaymentsPage from "@/pages/WalletPaymentsPage"
 import PlanCatalogPage from "@/pages/PlanCatalogPage"
@@ -414,6 +415,7 @@ export default function App() {
   if (pathname === "/dashboard") page = <DashboardPage />
   else if (pathname === "/dashboard/platform") page = <PlatformSettingsPage />
   else if (pathname === "/dashboard/admin/users") page = <AdminUsersPage />
+  else if (pathname === "/dashboard/admin/agents") page = <AdminAgentsPage />
   else if (pathname === "/dashboard/admin/agent-levels") page = <AdminAgentLevelsPage />
   else if (pathname === "/dashboard/admin/payments") page = <AdminPaymentsPage />
   else if (pathname === "/dashboard/payments") page = <WalletPaymentsPage />
