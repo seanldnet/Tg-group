@@ -35,6 +35,7 @@ import GroupRuleEventsPage from "@/pages/GroupRuleEventsPage"
 import PersonalCenterPage from "@/pages/PersonalCenterPage"
 import BusinessWorkspacePage from "@/pages/BusinessWorkspacePage"
 import AgentCenterPage from "@/pages/AgentCenterPage"
+import AgentTeamPage from "@/pages/AgentTeamPage"
 import AdminAgentLevelsPage from "@/pages/AdminAgentLevelsPage"
 import AdminAgentsPage from "@/pages/AdminAgentsPage"
 import AdminPaymentsPage from "@/pages/AdminPaymentsPage"
@@ -429,6 +430,7 @@ export default function App() {
   else if (pathname === "/dashboard/admin/finance") page = <AdminFinancePage />
   else if (pathname === "/dashboard/account/profile") page = <PersonalCenterPage />
   else if (pathname === "/dashboard/account/agent") page = <AgentCenterPage />
+  else if (pathname === "/dashboard/agents") page = <AgentTeamPage />
   else if (pathname === "/dashboard/account/links") page = <AccountLinksPage />
   else if (pathname === "/dashboard/security/password") page = <SecurityPage section="password" />
   else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
