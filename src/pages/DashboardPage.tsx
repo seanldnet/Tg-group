@@ -1,4 +1,4 @@
-import { useCallback,useEffect,useMemo,useState } from "react"
+import { useCallback,useEffect,useMemo,useRef,useState } from "react"
 import { Activity,Bot,Clock3,MessagesSquare,RefreshCw,ShieldCheck,UsersRound,ArrowUpRight,Radio,Wifi } from "lucide-react"
 import { currentUser,listBots,listGroups,listGroupEvents,type User,type TelegramBot,type TelegramGroup,type TelegramGroupMessageEvent } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -51,10 +51,12 @@ export default function DashboardPage(){
  const [lastUpdated,setLastUpdated]=useState<Date|null>(null)
  const [apiConnected,setApiConnected]=useState<boolean|null>(null)
  const refresh=useCallback(async()=>{
+  const requestID=++refreshSequence.current
   setRefreshing(true)
   const [userResult,botsResult,groupsResult]=await Promise.allSettled([
    currentUser(),listBots(),listGroups(),
   ])
+  if(requestID!==refreshSequence.current)return
   const failures:string[]=[]
   if(userResult.status==="fulfilled")setUser(userResult.value)
   else failures.push("账号资料："+(userResult.reason instanceof Error?userResult.reason.message:"读取失败"))
@@ -67,6 +69,7 @@ export default function DashboardPage(){
    ?(groupsResult.value.items||[]).filter(group=>group.status==="active").slice(0,6)
    :[]
   const activity=await Promise.allSettled(recentGroups.map(group=>listGroupEvents(group.id,30)))
+  if(requestID!==refreshSequence.current)return
   const collected:ActivityItem[]=[]
   activity.forEach((result,index)=>{
    if(result.status==="fulfilled")for(const event of result.value.items||[])collected.push({...event,groupTitle:recentGroups[index].title||"未命名群组"})
