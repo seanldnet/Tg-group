@@ -37,6 +37,7 @@ import GroupQAPage from "@/pages/GroupQAPage"
 import GroupRuleEventsPage from "@/pages/GroupRuleEventsPage"
 import PersonalCenterPage from "@/pages/PersonalCenterPage"
 import BusinessWorkspacePage from "@/pages/BusinessWorkspacePage"
+import AnalyticsPage from "@/pages/AnalyticsPage"
 import AgentCenterPage from "@/pages/AgentCenterPage"
 import AgentTeamPage from "@/pages/AgentTeamPage"
 import AdminAgentLevelsPage from "@/pages/AdminAgentLevelsPage"
@@ -413,6 +414,7 @@ export default function App() {
       "/dashboard": "管理中心｜TG-Group",
       "/dashboard/payments": "USDT 充值与支付｜TG-Group",
       "/dashboard/tasks": "定时任务｜TG-Group",
+      "/dashboard/analytics": "数据统计｜TG-Group",
       "/dashboard/agents/levels": "代理中心｜TG-Group",
     }
     document.title = titles[pathname] || (pathname.startsWith("/dashboard/") ? "业务工作台｜TG-Group" : "页面不存在｜TG-Group")
@@ -447,6 +449,7 @@ export default function App() {
   else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
   else if (pathname === "/dashboard/bots" || ["/dashboard/ai","/dashboard/admin/ai","/dashboard/bot-sponsors"].includes(pathname)) page = <BotsPage />
   else if (pathname === "/dashboard/tasks") page = <BusinessWorkspacePage pathname={pathname} />
+  else if (pathname === "/dashboard/analytics") page = <AnalyticsPage />
   else if (pathname === "/dashboard/groups") page = <GroupsPage />
   else {
     const groupEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/events$/i)
