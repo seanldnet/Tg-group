@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { RefreshCw, Search, Wallet } from "lucide-react"
 import { getAdminFinanceSummary, listAdminWalletLedger, type AdminFinanceSummary, type AdminWalletLedgerEntry } from "@/lib/api"
 import { Badge } from "@/components/ui/badge"
@@ -22,16 +22,20 @@ export default function AdminFinancePage(){
  const [loading,setLoading]=useState(true)
  const [summaryError,setSummaryError]=useState("")
  const [ledgerError,setLedgerError]=useState("")
+ const ledgerRequestSequence=useRef(0)
+ const summaryRequestSequence=useRef(0)
  const load=useCallback(async(next=0,nextType=entryType,nextQuery=appliedQuery)=>{
+  const requestID=++ledgerRequestSequence.current
   setLoading(true);setLedgerError("")
-  try{const result=await listAdminWalletLedger({entry_type:nextType,q:nextQuery,limit,offset:next});setItems(result.items);setTotal(result.total);setOffset(next)}
-  catch(err){setLedgerError(err instanceof Error?err.message:"读取平台资金流水失败")}
-  finally{setLoading(false)}
+  try{const result=await listAdminWalletLedger({entry_type:nextType,q:nextQuery,limit,offset:next});if(requestID!==ledgerRequestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(next)}
+  catch(err){if(requestID===ledgerRequestSequence.current)setLedgerError(err instanceof Error?err.message:"读取平台资金流水失败")}
+  finally{if(requestID===ledgerRequestSequence.current)setLoading(false)}
  },[entryType,appliedQuery])
  const loadSummary=useCallback(async()=>{
+  const requestID=++summaryRequestSequence.current
   setSummaryError("")
-  try{setSummary(await getAdminFinanceSummary())}
-  catch(err){setSummaryError(err instanceof Error?err.message:"读取财务概览失败")}
+  try{const result=await getAdminFinanceSummary();if(requestID===summaryRequestSequence.current)setSummary(result)}
+  catch(err){if(requestID===summaryRequestSequence.current)setSummaryError(err instanceof Error?err.message:"读取财务概览失败")}
  },[])
  useEffect(()=>{void load(0,"","");void loadSummary()},[])
  function filterType(value:string){setEntryType(value);void load(0,value,appliedQuery)}
