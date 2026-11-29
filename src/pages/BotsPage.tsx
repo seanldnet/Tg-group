@@ -38,6 +38,12 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 export default function BotsPage() {
   const [items, setItems] = useState<TelegramBot[]>([])
   const [loading, setLoading] = useState(true)
@@ -230,7 +236,7 @@ export default function BotsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {new Date(bot.verified_at).toLocaleString()}
+                        {formatDate(bot.verified_at)}
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">
