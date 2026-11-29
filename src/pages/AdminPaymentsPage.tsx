@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertCircle, CreditCard, RefreshCw, Save, ShieldCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -22,8 +22,10 @@ export default function AdminPaymentsPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  const requestSequence = useRef(0)
 
   async function load(targetPage = page) {
+    const requestID = ++requestSequence.current
     setLoading(true)
     setError("")
     setAssetsError("")
@@ -35,6 +37,7 @@ export default function AdminPaymentsPage() {
       const assets = await getGMPaySupportedAssets()
         .then((value) => ({ items: value.supported_assets, error: "" }))
         .catch((cause) => ({ items: [] as SupportedPaymentAsset[], error: cause instanceof Error ? cause.message : "读取网关支持资产失败" }))
+      if (requestID !== requestSequence.current) return
       setSupportedAssets(assets.items)
       setAssetsError(assets.error)
       setRechargeOrders(orders.items)
@@ -44,9 +47,9 @@ export default function AdminPaymentsPage() {
       setStatus(channel ?? null)
       if (channel) setForm((current) => ({ ...current, name: channel.name, base_url: channel.base_url, merchant_pid: channel.merchant_pid, currency: channel.currency, token: channel.token, network: channel.network, enabled: channel.enabled, secret_key: "" }))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "读取支付渠道失败")
+      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "读取支付渠道失败")
     } finally {
-      setLoading(false)
+      if (requestID === requestSequence.current) setLoading(false)
     }
   }
 
