@@ -1035,3 +1035,17 @@ export function listTenantAuditLogs(search="",limit=25,offset=0){const params=ne
 
 export type AdminAuditLog = TenantAuditLog & { tenant_id:string; tenant_name:string }
 export function listAdminAuditLogs(search="",limit=25,offset=0){const params=new URLSearchParams({limit:String(limit),offset:String(offset)});if(search.trim())params.set("search",search.trim());return request<{items:AdminAuditLog[];total:number;limit:number;offset:number}>(`/api/v1/admin/audit?${params.toString()}`,{headers:authenticatedHeaders()})}
+
+
+export type BotAIConfig = { bot_id:string; provider:string; model:string; enabled:boolean; key_configured:boolean; updated_at:string }
+export type BotAIModel = { id:string }
+export const botAIProviders = [
+ {id:"openai",name:"OpenAI"},
+ {id:"deepseek",name:"DeepSeek"},
+ {id:"openrouter",name:"OpenRouter"},
+ {id:"siliconflow",name:"SiliconFlow"},
+ {id:"dashscope",name:"阿里云百炼"},
+] as const
+export function getBotAIConfig(botID:string){return request<BotAIConfig>(`/api/v1/bots/${encodeURIComponent(botID)}/ai`,{headers:authenticatedHeaders()})}
+export function saveBotAIConfig(botID:string,input:{provider:string;model:string;api_key?:string;enabled:boolean}){return request<BotAIConfig>(`/api/v1/bots/${encodeURIComponent(botID)}/ai`,{method:"PUT",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
+export function listBotAIModels(botID:string){return request<{items:BotAIModel[]}>(`/api/v1/bots/${encodeURIComponent(botID)}/ai/models`,{headers:authenticatedHeaders()})}
