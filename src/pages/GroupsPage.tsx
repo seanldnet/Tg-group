@@ -75,6 +75,7 @@ export default function GroupsPage() {
 
   useEffect(() => {
     void refresh()
+    return () => { requestSequence.current += 1 }
   }, [refresh])
 
   const filteredItems = useMemo(() => {
