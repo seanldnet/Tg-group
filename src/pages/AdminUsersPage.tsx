@@ -69,7 +69,7 @@ export default function AdminUsersPage() {
             <TableCell>{item.bot_count}</TableCell>
             <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(item.created_at)}</TableCell>
             <TableCell><Badge variant={item.status==="active"?"default":"destructive"}>{item.status==="active"?"正常":item.status==="locked"?"已锁定":"已删除"}</Badge></TableCell>
-            <TableCell>{item.role==="admin"||item.status==="deleted"?<span className="text-xs text-muted-foreground">不可操作</span>:<Button size="sm" variant="outline" disabled={busyID===item.id} onClick={()=>void changeStatus(item)}>{item.status==="active"?"锁定":"解锁"}</Button>}</TableCell>
+            <TableCell>{item.role==="admin"||item.status==="deleted"?<span className="text-xs text-muted-foreground">不可操作</span>:<Button size="sm" variant="outline" disabled={!!busyID} onClick={()=>void changeStatus(item)}>{item.status==="active"?"锁定":"解锁"}</Button>}</TableCell>
           </TableRow>)}</TableBody></Table></div>}
         <div className="flex items-center justify-between border-t pt-4 text-sm text-muted-foreground"><span>显示 {items.length?offset+1:0}–{offset+items.length} / {total}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={offset===0||loading} onClick={()=>void refresh(Math.max(0,offset-limit))}>上一页</Button><Button size="sm" variant="outline" disabled={offset+limit>=total||loading} onClick={()=>void refresh(offset+limit)}>下一页</Button></div></div>
       </CardContent>
