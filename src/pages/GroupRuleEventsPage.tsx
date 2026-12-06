@@ -58,7 +58,7 @@ export default function GroupRuleEventsPage({ groupID }: { groupID: string }) {
     }
   }, [groupID])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => { void refresh();return()=>{requestSequence.current+=1} }, [refresh])
 
   return (
     <main className="w-full"><a href={`/dashboard/groups/${groupID}/rules`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4"/>返回规则管理</a>
