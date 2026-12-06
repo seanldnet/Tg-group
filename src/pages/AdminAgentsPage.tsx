@@ -36,7 +36,7 @@ export default function AdminAgentsPage() {
     finally { if(requestID===requestSequence.current)setLoading(false) }
   },[offset,appliedSearch])
 
-  useEffect(() => { void load(0,"") },[])
+  useEffect(() => { void load(0,"");return()=>{requestSequence.current+=1} },[])
   async function submitSearch() { const value=search.trim();setAppliedSearch(value);await load(0,value) }
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
