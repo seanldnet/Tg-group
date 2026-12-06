@@ -19,7 +19,7 @@ export default function AdminAuditPage(){
  const [error,setError]=useState("")
  const requestSequence=useRef(0)
  const load=useCallback(async(nextOffset=offset,nextSearch=appliedSearch)=>{const requestID=++requestSequence.current;setLoading(true);setError("");try{const result=await listAdminAuditLogs(nextSearch,limit,nextOffset);if(requestID!==requestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(nextOffset)}catch(cause){if(requestID!==requestSequence.current)return;setError(cause instanceof Error?cause.message:"读取平台审计记录失败")}finally{if(requestID===requestSequence.current)setLoading(false)}},[offset,appliedSearch])
- useEffect(()=>{void load(0,"")},[])
+ useEffect(()=>{void load(0,"");return()=>{requestSequence.current+=1}},[])
  async function submitSearch(){const value=search.trim();setAppliedSearch(value);await load(0,value)}
  return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
   <div className="flex flex-wrap items-end justify-between gap-3"><div><Badge variant="secondary" className="mb-3">平台管理</Badge><h1 className="text-3xl font-semibold tracking-tight">平台审计</h1><p className="mt-2 text-sm text-muted-foreground">跨租户审计查询仅向平台管理员开放。记录由服务端生成，只读展示，不允许修改或删除。</p></div><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className={"mr-2 size-4 "+(loading?"animate-spin":"")}/>刷新</Button></div>
