@@ -34,7 +34,7 @@ export default function AdminUsersPage() {
     finally{if(requestID===requestSequence.current)setLoading(false)}
   },[offset,appliedSearch])
 
-  useEffect(()=>{void refresh(0,"")},[]) // load once on entry
+  useEffect(()=>{void refresh(0,"");return()=>{requestSequence.current+=1}},[]) // load once on entry
 
   async function searchUsers(){const value=search.trim();setAppliedSearch(value);setOffset(0);await refresh(0,value)}
   async function changeStatus(item:AdminUser){
