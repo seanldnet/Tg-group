@@ -18,6 +18,7 @@ function formatDate(value: string | null | undefined) {
 export default function AdminPaymentsPage() {
   const [form, setForm] = useState(initial)
   const [status, setStatus] = useState<PaymentChannelStatus | null>(null)
+  const [channelLoadError, setChannelLoadError] = useState("")
   const [supportedAssets, setSupportedAssets] = useState<SupportedPaymentAsset[]>([])
   const [assetsError, setAssetsError] = useState("")
   const [rechargeOrders, setRechargeOrders] = useState<AdminRechargeOrder[]>([])
@@ -31,7 +32,7 @@ export default function AdminPaymentsPage() {
   const [notice, setNotice] = useState("")
   const requestSequence = useRef(0)
 
-  async function load(targetPage = page) {
+  async function load(targetPage = page, targetStatusFilter = statusFilter) {
     const requestID = ++requestSequence.current
     setLoading(true)
     setError("")
@@ -39,7 +40,7 @@ export default function AdminPaymentsPage() {
     const failures: string[] = []
     const [channelsResult, ordersResult, assetsResult] = await Promise.allSettled([
       listAdminPaymentChannels(),
-      listAdminRechargeOrders(statusFilter, 20, targetPage * 20),
+      listAdminRechargeOrders(targetStatusFilter, 20, targetPage * 20),
       getGMPaySupportedAssets(),
     ])
     if (requestID !== requestSequence.current) return
@@ -47,6 +48,7 @@ export default function AdminPaymentsPage() {
     if (channelsResult.status === "fulfilled") {
       const channel = channelsResult.value.items.find((item) => item.code === "epusdt_gmpay") ?? null
       setStatus(channel)
+      setChannelLoadError("")
       if (channel) setForm((current) => ({
         ...current,
         name: channel.name,
@@ -59,7 +61,9 @@ export default function AdminPaymentsPage() {
         secret_key: "",
       }))
     } else {
-      failures.push(channelsResult.reason instanceof Error ? channelsResult.reason.message : "读取支付渠道失败")
+      const message = channelsResult.reason instanceof Error ? channelsResult.reason.message : "读取支付渠道失败"
+      setChannelLoadError(message)
+      failures.push(message)
     }
 
     if (ordersResult.status === "fulfilled") {
@@ -85,7 +89,7 @@ export default function AdminPaymentsPage() {
     setLoading(false)
   }
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load(0, "") }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -149,7 +153,7 @@ export default function AdminPaymentsPage() {
                 <p className="text-sm font-medium">网关当前支持的资产与网络</p>
                 {assetsError ? <p role="alert" className="mt-1 text-xs text-destructive">读取支持资产失败：{assetsError}。请检查网关连通性后刷新。</p> : supportedAssets.length ? <div className="mt-2 flex flex-wrap gap-2">{supportedAssets.map((asset) => <Badge key={asset.network} variant="secondary">{asset.display_name} · {asset.network} · {asset.tokens.join(", ")}</Badge>)}</div> : <p className="mt-1 text-xs text-muted-foreground">当前未返回可用资产，请检查网关配置或稍后刷新。</p>}
               </div>
-              <div className="flex justify-end"><Button type="submit" disabled={saving || !form.secret_key.trim()}><Save className="mr-2 size-4" />{saving ? "正在保存…" : "保存渠道配置"}</Button></div>
+              <div className="flex justify-end"><Button type="submit" disabled={saving || !!channelLoadError || !form.secret_key.trim()}><Save className="mr-2 size-4" />{saving ? "正在保存…" : "保存渠道配置"}</Button></div>
             </form>
           )}
         </CardContent>
@@ -168,12 +172,12 @@ export default function AdminPaymentsPage() {
               <option value="expired">已过期</option>
               <option value="failed">失败</option>
             </select>
-            <Button size="sm" variant="outline" onClick={() => void load(0)} disabled={loading}>筛选</Button>
-            <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}><RefreshCw className={"mr-2 size-4 " + (loading ? "animate-spin" : "")} />刷新</Button>
+            <Button size="sm" variant="outline" onClick={() => void load(0, statusFilter)} disabled={loading}>筛选</Button>
+            <Button size="sm" variant="ghost" onClick={() => void load(page, statusFilter)} disabled={loading}><RefreshCw className={"mr-2 size-4 " + (loading ? "animate-spin" : "")} />刷新</Button>
           </div>
         </CardHeader>
         <CardContent>
-          {ordersError && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>充值订单读取失败：{ordersError}</span><Button size="sm" variant="outline" onClick={() => void load(page)} disabled={loading}>重试</Button></div>}
+          {ordersError && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>充值订单读取失败：{ordersError}</span><Button size="sm" variant="outline" onClick={() => void load(page, statusFilter)} disabled={loading}>重试</Button></div>}
           {rechargeOrders.length ? (
             <div className="space-y-3">
               {rechargeOrders.map((order) => (
@@ -196,8 +200,8 @@ export default function AdminPaymentsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-xs text-muted-foreground">第 {rechargeTotal === 0 ? 0 : page + 1} / {Math.max(1, Math.ceil(rechargeTotal / 20))} 页 · 共 {rechargeTotal} 笔</p>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => void load(page - 1)} disabled={loading || page === 0}>上一页</Button>
-              <Button size="sm" variant="outline" onClick={() => void load(page + 1)} disabled={loading || (page + 1) * 20 >= rechargeTotal}>下一页</Button>
+              <Button size="sm" variant="outline" onClick={() => void load(page - 1, statusFilter)} disabled={loading || page === 0}>上一页</Button>
+              <Button size="sm" variant="outline" onClick={() => void load(page + 1, statusFilter)} disabled={loading || (page + 1) * 20 >= rechargeTotal}>下一页</Button>
             </div>
           </div>
         </CardContent>
