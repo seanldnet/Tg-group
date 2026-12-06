@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
-import { ArrowUpRight, CalendarDays, CircleUserRound, Link2, ShieldCheck } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { ArrowUpRight, CalendarDays, CircleUserRound, Link2, RefreshCw, ShieldCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -30,23 +30,27 @@ export default function PersonalCenterPage() {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState("")
   const requestSequence = useRef(0)
-  useEffect(() => {
+  const load = useCallback(async () => {
     const requestID = ++requestSequence.current
-    Promise.allSettled([currentUser(), getTelegramIdentity()])
-      .then(([accountResult, telegramResult]) => {
-        if (requestID !== requestSequence.current) return
-        if (accountResult.status === "fulfilled") {
-          setUser(accountResult.value)
-          setProfileName(accountResult.value.display_name || "")
-        } else {
-          setAccountError(accountResult.reason instanceof Error ? accountResult.reason.message : "账户信息加载失败")
-        }
-        if (telegramResult.status === "fulfilled") setTelegram(telegramResult.value)
-        else setTelegramError(telegramResult.reason instanceof Error ? telegramResult.reason.message : "Telegram 关联状态暂时无法读取")
-        setLoading(false)
-      })
-    return () => { requestSequence.current += 1 }
+    setLoading(true)
+    setAccountError("")
+    setTelegramError("")
+    const [accountResult, telegramResult] = await Promise.allSettled([currentUser(), getTelegramIdentity()])
+    if (requestID !== requestSequence.current) return
+    if (accountResult.status === "fulfilled") {
+      setUser(accountResult.value)
+      setProfileName(accountResult.value.display_name || "")
+    } else {
+      setAccountError(accountResult.reason instanceof Error ? accountResult.reason.message : "账户信息加载失败")
+    }
+    if (telegramResult.status === "fulfilled") setTelegram(telegramResult.value)
+    else setTelegramError(telegramResult.reason instanceof Error ? telegramResult.reason.message : "Telegram 关联状态暂时无法读取")
+    setLoading(false)
   }, [])
+  useEffect(() => {
+    void load()
+    return () => { requestSequence.current += 1 }
+  }, [load])
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const requestID = ++requestSequence.current
@@ -73,7 +77,7 @@ export default function PersonalCenterPage() {
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-2xl font-semibold tracking-tight">个人中心</h1><p className="mt-1 text-sm text-muted-foreground">查看和管理你的账户信息</p></div>
-      <Badge variant="outline">账户资料</Badge>
+      <Button variant="outline" onClick={() => void load()} disabled={loading || saving}><RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />刷新资料</Button>
     </div>
     {accountError && <p role="alert" className="text-sm text-destructive">账户资料：{accountError}</p>}
     {telegramError && <p role="alert" className="text-sm text-destructive">Telegram 关联状态：{telegramError}</p>}
