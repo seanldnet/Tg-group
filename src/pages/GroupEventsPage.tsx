@@ -67,6 +67,7 @@ export default function GroupEventsPage({ groupID }: { groupID: string }) {
 
   useEffect(() => {
     void refresh()
+    return () => { requestSequence.current += 1 }
   }, [refresh])
 
   return (
