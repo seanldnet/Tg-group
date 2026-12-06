@@ -53,7 +53,7 @@ export default function GroupMemberListsPage({ groupID }: { groupID: string }) {
     }
   }, [groupID])
 
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => { void refresh();return()=>{requestSequence.current+=1} }, [refresh])
 
   const filteredItems = useMemo(() => {
     const query = search.trim().toLowerCase()
