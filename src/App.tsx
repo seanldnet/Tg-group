@@ -512,15 +512,15 @@ export default function App() {
     const groupQAMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/qa$/i)
     const groupRulesMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rules$/i)
     const groupRuleEventsMatch = pathname.match(/^\/dashboard\/groups\/([0-9a-f-]+)\/rule-events$/i)
-    if (botSponsorDeliveriesMatch) page = <BotSponsorDeliveriesPage botID={botSponsorDeliveriesMatch[1]} sponsorID={botSponsorDeliveriesMatch[2]} />
-    else if (botSettingsMatch) page = <BotWorkspacePage botID={botSettingsMatch[1]} />
-    else if (botTasksMatch) page = <ScheduledTasksPage botID={botTasksMatch[1]} />
-    else if (groupQAMatch) page = <GroupQAPage groupID={groupQAMatch[1]} />
-    else if (groupEventsMatch) page = <GroupEventsPage groupID={groupEventsMatch[1]} />
-    else if (groupMembersMatch) page = <GroupMembersPage groupID={groupMembersMatch[1]} />
-    else if (groupMemberListsMatch) page = <GroupMemberListsPage groupID={groupMemberListsMatch[1]} />
-    else if (groupRuleEventsMatch) page = <GroupRuleEventsPage groupID={groupRuleEventsMatch[1]} />
-    else if (groupRulesMatch) page = <GroupRulesPage groupID={groupRulesMatch[1]} />
+    if (botSponsorDeliveriesMatch) page = <BotSponsorDeliveriesPage key={`${botSponsorDeliveriesMatch[1]}:${botSponsorDeliveriesMatch[2]}`} botID={botSponsorDeliveriesMatch[1]} sponsorID={botSponsorDeliveriesMatch[2]} />
+    else if (botSettingsMatch) page = <BotWorkspacePage key={botSettingsMatch[1]} botID={botSettingsMatch[1]} />
+    else if (botTasksMatch) page = <ScheduledTasksPage key={botTasksMatch[1]} botID={botTasksMatch[1]} />
+    else if (groupQAMatch) page = <GroupQAPage key={groupQAMatch[1]} groupID={groupQAMatch[1]} />
+    else if (groupEventsMatch) page = <GroupEventsPage key={groupEventsMatch[1]} groupID={groupEventsMatch[1]} />
+    else if (groupMembersMatch) page = <GroupMembersPage key={groupMembersMatch[1]} groupID={groupMembersMatch[1]} />
+    else if (groupMemberListsMatch) page = <GroupMemberListsPage key={groupMemberListsMatch[1]} groupID={groupMemberListsMatch[1]} />
+    else if (groupRuleEventsMatch) page = <GroupRuleEventsPage key={groupRuleEventsMatch[1]} groupID={groupRuleEventsMatch[1]} />
+    else if (groupRulesMatch) page = <GroupRulesPage key={groupRulesMatch[1]} groupID={groupRulesMatch[1]} />
   }
   if (page) return <DashboardLayout>{page}</DashboardLayout>
   if (pathname === "/") return <HomePage />
