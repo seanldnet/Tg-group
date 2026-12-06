@@ -62,6 +62,7 @@ export default function BotsPage() {
 
   const refresh = useCallback(async () => {
     const requestID = ++requestSequence.current
+    setLoading(true)
     setError("")
     setLoadError("")
     try {
