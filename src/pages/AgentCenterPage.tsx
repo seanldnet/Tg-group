@@ -40,6 +40,7 @@ export default function AgentCenterPage() {
   const [ledgerPage, setLedgerPage] = useState(0)
   const [historyLoading, setHistoryLoading] = useState("")
   const [historyError, setHistoryError] = useState("")
+  const [historyRetry, setHistoryRetry] = useState<{ kind: "recharge" | "upgrade" | "ledger"; page: number } | null>(null)
   const [rechargeAmount, setRechargeAmount] = useState("100")
   const [recharging, setRecharging] = useState(false)
   const [refreshingRechargeID, setRefreshingRechargeID] = useState("")
@@ -63,6 +64,7 @@ export default function AgentCenterPage() {
     }
     setHistoryLoading("")
     setHistoryError("")
+    setHistoryRetry(null)
     setLoading(true)
     setError("")
     setRechargeLoadError("")
@@ -96,10 +98,12 @@ export default function AgentCenterPage() {
     const requestID = ++historyRequestSequence.current[kind]
     setHistoryLoading(kind)
     setHistoryError("")
+    setHistoryRetry(null)
     try {
       if (kind === "recharge") {
         const result = await listWalletRecharges(10, targetPage * 10)
         if (requestID !== historyRequestSequence.current[kind]) return
+        setHistoryRetry(null)
         setRechargeOrders(result.items)
         setRechargeTotal(result.total)
         setRechargePage(targetPage)
@@ -107,18 +111,23 @@ export default function AgentCenterPage() {
       } else if (kind === "upgrade") {
         const result = await listAgentUpgradeOrders(10, targetPage * 10)
         if (requestID !== historyRequestSequence.current[kind]) return
+        setHistoryRetry(null)
         setUpgradeOrders(result.items)
         setUpgradeOrderTotal(result.total)
         setUpgradePage(targetPage)
       } else {
         const result = await listWalletLedger(20, targetPage * 20)
         if (requestID !== historyRequestSequence.current[kind]) return
+        setHistoryRetry(null)
         setLedger(result.items)
         setLedgerTotal(result.total)
         setLedgerPage(targetPage)
       }
     } catch (err) {
-      if (requestID === historyRequestSequence.current[kind]) setHistoryError(err instanceof Error ? err.message : "读取账户历史记录失败")
+      if (requestID === historyRequestSequence.current[kind]) {
+        setHistoryError(err instanceof Error ? err.message : "读取账户历史记录失败")
+        setHistoryRetry({ kind, page: targetPage })
+      }
     } finally {
       if (requestID === historyRequestSequence.current[kind]) setHistoryLoading("")
     }
@@ -215,7 +224,7 @@ export default function AgentCenterPage() {
         </Button>
       </div>
 
-      {historyError && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">读取历史记录失败：{historyError}</div>}
+      {historyError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>读取历史记录失败：{historyError}</span>{historyRetry && <Button size="sm" variant="outline" onClick={() => void loadHistory(historyRetry.kind, historyRetry.page)} disabled={historyLoading !== ""}>重试读取</Button>}</div>}
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
