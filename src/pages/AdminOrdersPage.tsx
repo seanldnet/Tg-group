@@ -27,7 +27,7 @@ export default function AdminOrdersPage(){
   catch(err){if(requestID===requestSequence.current)setError(err instanceof Error?err.message:"读取平台订单失败")}
   finally{if(requestID===requestSequence.current)setLoading(false)}
  },[status,appliedQuery])
- useEffect(()=>{void load(0,"","")},[])
+ useEffect(()=>{void load(0,"","");return()=>{requestSequence.current+=1}},[])
  function filterStatus(value:string){setStatus(value);void load(0,value,appliedQuery)}
  function search(){const value=query.trim();setAppliedQuery(value);void load(0,status,value)}
  const pages=Math.max(1,Math.ceil(total/limit))
