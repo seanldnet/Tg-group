@@ -37,7 +37,7 @@ export default function GroupQAPage({groupID}:{groupID:string}){
   }catch(cause){if(requestID===requestSequence.current)setError(cause instanceof Error?cause.message:"读取自动问答规则失败")}
   finally{if(requestID===requestSequence.current)setLoading(false)}
  },[groupID])
- useEffect(()=>{void refresh()},[refresh])
+ useEffect(()=>{void refresh();return()=>{requestSequence.current+=1}},[refresh])
  function reset(){setEditingID("");setName("自动问答");setTriggers("");setMatchMode("contains");setResponse("");setCaseSensitive(false);setEnabled(true);setPriority("100")}
  function edit(item:TelegramGroupRule){
   const cfg=item.config as unknown as QAConfig
