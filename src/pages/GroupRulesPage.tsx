@@ -39,6 +39,12 @@ function defaultConfig(type: RuleType) {
   return ruleTypes.find((item) => item.value === type)?.config ?? {}
 }
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function ruleLabel(type: RuleType) {
   return ruleTypes.find((item) => item.value === type)?.label ?? type
 }
@@ -181,7 +187,7 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
               <CardDescription>共 {items.length} 条规则</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              {loading ? <p className="py-8 text-center text-sm text-muted-foreground">正在加载...</p> : items.length === 0 ? (
+              {loading ? <p className="py-8 text-center text-sm text-muted-foreground">正在加载...</p> : error && items.length === 0 ? <div className="flex flex-col items-center gap-3 py-8"><p className="text-sm text-destructive">规则读取失败，暂时无法确认当前群组的规则列表。</p><Button size="sm" variant="outline" onClick={() => void refresh()} disabled={loading}><RefreshCw className="mr-2 size-4" />重试</Button></div> : items.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">还没有规则，使用右侧表单创建第一条规则。</p>
               ) : items.map((item) => (
                 <div key={item.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center">
@@ -191,7 +197,7 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
                       <Badge variant="outline">{ruleLabel(item.rule_type)}</Badge>
                       <Badge variant={item.enabled ? "secondary" : "outline"}>{item.enabled ? "已启用" : "已停用"}</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">优先级：{item.priority} · 更新于 {new Date(item.updated_at).toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">优先级：{item.priority} · 更新于 {formatDate(item.updated_at)}</p>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button size="sm" variant="outline" onClick={() => startEdit(item)}>编辑</Button>
