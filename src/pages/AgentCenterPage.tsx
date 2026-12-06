@@ -190,7 +190,13 @@ export default function AgentCenterPage() {
     }
   }
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    return () => {
+      loadRequestSequence.current += 1
+      for (const kind of ["recharge", "upgrade", "ledger"] as const) historyRequestSequence.current[kind] += 1
+    }
+  }, [load])
 
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
