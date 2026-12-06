@@ -52,6 +52,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState("")
+  const [membersLoadError, setMembersLoadError] = useState("")
   const [notice, setNotice] = useState("")
   const [permissions, setPermissions] = useState<TelegramGroupBotPermissions | null>(null)
   const [actingUserID, setActingUserID] = useState<number | null>(null)
@@ -72,6 +73,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
   const refresh = useCallback(async (manual = false, targetPage = 1, targetSearch = appliedSearch) => {
     const requestID = ++memberRequestSequence.current
     setError("")
+    setMembersLoadError("")
     if (manual) setRefreshing(true)
     try {
       const [response, permissionResult] = await Promise.all([listGroupMembers(groupID, pageSize, (targetPage - 1) * pageSize, targetSearch), getGroupBotPermissions(groupID)])
@@ -83,7 +85,11 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
         setPermissions(permissionResult)
       }
     } catch (cause) {
-      if (requestID === memberRequestSequence.current) setError(cause instanceof Error ? cause.message : "加载群成员失败")
+      if (requestID === memberRequestSequence.current) {
+        const message = cause instanceof Error ? cause.message : "加载群成员失败"
+        setError(message)
+        setMembersLoadError(message)
+      }
     } finally {
       if (requestID === memberRequestSequence.current) {
         setLoading(false)
@@ -292,6 +298,8 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
             </div>
             {loading ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载群成员...</p>
+            ) : membersLoadError && items.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center"><p className="text-sm text-destructive">群成员读取失败，暂时无法确认成员列表。</p><Button variant="outline" onClick={() => void refresh(true, page, appliedSearch)} disabled={refreshing}>重试</Button></div>
             ) : items.length === 0 ? (
               <div className="py-12 text-center">
                 <p className="font-medium">暂未收到成员资料</p>
