@@ -490,9 +490,9 @@ export default function App() {
   else if (pathname === "/dashboard/agents") page = <AgentTeamPage />
   else if (pathname === "/dashboard/agents/levels") page = <AgentCenterPage />
   else if (pathname === "/dashboard/account/links") page = <AccountLinksPage />
-  else if (pathname === "/dashboard/security/password") page = <SecurityPage section="password" />
-  else if (pathname === "/dashboard/security/sessions") page = <SecurityPage section="sessions" />
-  else if (pathname === "/dashboard/security/logs") page = <SecurityPage section="logs" />
+  else if (pathname === "/dashboard/security/password") page = <SecurityPage key="password" section="password" />
+  else if (pathname === "/dashboard/security/sessions") page = <SecurityPage key="sessions" section="sessions" />
+  else if (pathname === "/dashboard/security/logs") page = <SecurityPage key="logs" section="logs" />
   else if (pathname === "/dashboard/bots") page = <BotsPage />
   else if (pathname === "/dashboard/bot-sponsors") page = <BotSponsorsPage />
   else if (pathname === "/dashboard/ai") page = <AIOverviewPage />
