@@ -89,7 +89,7 @@ export default function AdminPaymentsPage() {
     setLoading(false)
   }
 
-  useEffect(() => { void load(0, "") }, [])
+  useEffect(() => { void load(0, "");return()=>{requestSequence.current+=1} }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
