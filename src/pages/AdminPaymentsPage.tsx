@@ -93,6 +93,9 @@ export default function AdminPaymentsPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    let gatewayURL: URL
+    try { gatewayURL = new URL(form.base_url.trim()) } catch { setError("请输入有效的支付网关 HTTPS 地址。"); return }
+    if (gatewayURL.protocol !== "https:") { setError("支付网关必须使用 HTTPS 地址。"); return }
     setSaving(true)
     setError("")
     setNotice("")
@@ -140,7 +143,7 @@ export default function AdminPaymentsPage() {
             <form className="space-y-5" onSubmit={submit}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label htmlFor="payment-name">渠道名称</Label><Input id="payment-name" value={form.name} onChange={(event) => update("name", event.target.value)} required /></div>
-                <div className="space-y-2"><Label htmlFor="payment-base-url">EPUSDT 网关 HTTPS 地址</Label><Input id="payment-base-url" value={form.base_url} onChange={(event) => update("base_url", event.target.value)} placeholder="https://pay.example.com" required /></div>
+                <div className="space-y-2"><Label htmlFor="payment-base-url">EPUSDT 网关 HTTPS 地址</Label><Input id="payment-base-url" type="url" inputMode="url" autoComplete="url" maxLength={500} value={form.base_url} onChange={(event) => update("base_url", event.target.value)} placeholder="https://pay.example.com" required /></div>
                 <div className="space-y-2"><Label htmlFor="payment-pid">商户 PID</Label><Input id="payment-pid" value={form.merchant_pid} onChange={(event) => update("merchant_pid", event.target.value)} required /></div>
                 <div className="space-y-2"><Label htmlFor="payment-secret">商户 Secret Key</Label><Input id="payment-secret" type="password" autoComplete="new-password" value={form.secret_key} onChange={(event) => update("secret_key", event.target.value)} placeholder="保存后不会回显；更新时请重新输入" required /></div>
                 <div className="space-y-2"><Label htmlFor="payment-currency">计价币种</Label><Input id="payment-currency" value={form.currency} onChange={(event) => update("currency", event.target.value)} required /></div>
