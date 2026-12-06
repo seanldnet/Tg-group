@@ -100,7 +100,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
 
   useEffect(() => {
     void refresh()
-    return () => { requestSequence.current += 1 }
+    return () => { memberRequestSequence.current += 1 }
   }, [refresh])
 
   const openWarnings = async (userID: number) => {
