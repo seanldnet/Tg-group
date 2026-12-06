@@ -296,7 +296,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
               <Button size="sm" variant="destructive" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("ban")}>批量封禁</Button>
               <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unban")}>批量解封</Button>
             </div>
-            {loading ? (
+            {(loading || (refreshing && items.length === 0)) ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载群成员...</p>
             ) : membersLoadError && items.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center"><p className="text-sm text-destructive">群成员读取失败，暂时无法确认成员列表。</p><Button variant="outline" onClick={() => void refresh(true, page, appliedSearch)} disabled={refreshing}>重试</Button></div>
