@@ -22,6 +22,7 @@ export default function AdminPaymentsPage() {
   const [assetsError, setAssetsError] = useState("")
   const [rechargeOrders, setRechargeOrders] = useState<AdminRechargeOrder[]>([])
   const [rechargeTotal, setRechargeTotal] = useState(0)
+  const [ordersError, setOrdersError] = useState("")
   const [statusFilter, setStatusFilter] = useState("")
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -34,29 +35,54 @@ export default function AdminPaymentsPage() {
     const requestID = ++requestSequence.current
     setLoading(true)
     setError("")
-    setAssetsError("")
-    try {
-      const [result, orders] = await Promise.all([
-        listAdminPaymentChannels(),
-        listAdminRechargeOrders(statusFilter, 20, targetPage * 20),
-      ])
-      const assets = await getGMPaySupportedAssets()
-        .then((value) => ({ items: value.supported_assets, error: "" }))
-        .catch((cause) => ({ items: [] as SupportedPaymentAsset[], error: cause instanceof Error ? cause.message : "读取网关支持资产失败" }))
-      if (requestID !== requestSequence.current) return
-      setSupportedAssets(assets.items)
-      setAssetsError(assets.error)
-      setRechargeOrders(orders.items)
-      setRechargeTotal(orders.total)
-      setPage(targetPage)
-      const channel = result.items.find((item) => item.code === "epusdt_gmpay")
-      setStatus(channel ?? null)
-      if (channel) setForm((current) => ({ ...current, name: channel.name, base_url: channel.base_url, merchant_pid: channel.merchant_pid, currency: channel.currency, token: channel.token, network: channel.network, enabled: channel.enabled, secret_key: "" }))
-    } catch (cause) {
-      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "读取支付渠道失败")
-    } finally {
-      if (requestID === requestSequence.current) setLoading(false)
+    setOrdersError("")
+    const failures: string[] = []
+    const [channelsResult, ordersResult, assetsResult] = await Promise.allSettled([
+      listAdminPaymentChannels(),
+      listAdminRechargeOrders(statusFilter, 20, targetPage * 20),
+      getGMPaySupportedAssets(),
+    ])
+    if (requestID !== requestSequence.current) return
+
+    if (channelsResult.status === "fulfilled") {
+      const channel = channelsResult.value.items.find((item) => item.code === "epusdt_gmpay") ?? null
+      setStatus(channel)
+      if (channel) setForm((current) => ({
+        ...current,
+        name: channel.name,
+        base_url: channel.base_url,
+        merchant_pid: channel.merchant_pid,
+        currency: channel.currency,
+        token: channel.token,
+        network: channel.network,
+        enabled: channel.enabled,
+        secret_key: "",
+      }))
+    } else {
+      failures.push(channelsResult.reason instanceof Error ? channelsResult.reason.message : "读取支付渠道失败")
     }
+
+    if (ordersResult.status === "fulfilled") {
+      setRechargeOrders(ordersResult.value.items)
+      setRechargeTotal(ordersResult.value.total)
+      setPage(targetPage)
+    } else {
+      const message = ordersResult.reason instanceof Error ? ordersResult.reason.message : "读取充值订单失败"
+      setOrdersError(message)
+      failures.push(message)
+    }
+
+    if (assetsResult.status === "fulfilled") {
+      setSupportedAssets(assetsResult.value.supported_assets)
+      setAssetsError("")
+    } else {
+      const message = assetsResult.reason instanceof Error ? assetsResult.reason.message : "读取网关支持资产失败"
+      setSupportedAssets([])
+      setAssetsError(message)
+    }
+
+    setError(failures.length ? failures.join("；") : "")
+    setLoading(false)
   }
 
   useEffect(() => { void load() }, [])
@@ -147,6 +173,7 @@ export default function AdminPaymentsPage() {
           </div>
         </CardHeader>
         <CardContent>
+          {ordersError && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>充值订单读取失败：{ordersError}</span><Button size="sm" variant="outline" onClick={() => void load(page)} disabled={loading}>重试</Button></div>}
           {rechargeOrders.length ? (
             <div className="space-y-3">
               {rechargeOrders.map((order) => (
@@ -165,7 +192,7 @@ export default function AdminPaymentsPage() {
                 </div>
               ))}
             </div>
-          ) : <p className="py-8 text-center text-sm text-muted-foreground">{loading ? "正在读取充值订单…" : "暂无充值订单。"}</p>}
+          ) : <p className="py-8 text-center text-sm text-muted-foreground">{loading ? "正在读取充值订单…" : ordersError ? "暂时无法确认订单列表。" : "暂无充值订单。"}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-xs text-muted-foreground">第 {rechargeTotal === 0 ? 0 : page + 1} / {Math.max(1, Math.ceil(rechargeTotal / 20))} 页 · 共 {rechargeTotal} 笔</p>
             <div className="flex gap-2">
