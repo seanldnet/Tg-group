@@ -121,7 +121,7 @@ export default function AdminPaymentsPage() {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">支付渠道配置</h1>
           <p className="mt-2 text-sm text-muted-foreground">配置 EPUSDT GMPay 商户凭证与收银台参数，密钥使用 AES-256-GCM 加密保存。</p>
         </div>
-        <CreditCard className="size-8 text-muted-foreground" />
+        <Button variant="outline" onClick={() => void load(page, statusFilter)} disabled={loading || saving}><RefreshCw className={"mr-2 size-4 " + (loading ? "animate-spin" : "")} />刷新页面数据</Button>
       </div>
 
       {error && <div role="alert" className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="size-4 shrink-0" />{error}</div>}
@@ -136,7 +136,7 @@ export default function AdminPaymentsPage() {
           <CardDescription>新接入使用 GMPay HMAC-SHA256 协议。支付网关必须使用 HTTPS；币种和网络需要与 EPUSDT 公共配置支持项一致。</CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? <p className="py-6 text-center text-sm text-muted-foreground">正在读取配置…</p> : (
+          {loading ? <p className="py-6 text-center text-sm text-muted-foreground">正在读取配置…</p> : channelLoadError ? <div className="flex flex-col items-center gap-3 py-8 text-center"><p className="text-sm text-destructive">支付渠道配置读取失败，当前表单内容不能作为已保存配置使用。</p><Button size="sm" variant="outline" onClick={() => void load(page, statusFilter)} disabled={loading}><RefreshCw className="mr-2 size-4" />重试读取配置</Button></div> : (
             <form className="space-y-5" onSubmit={submit}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label htmlFor="payment-name">渠道名称</Label><Input id="payment-name" value={form.name} onChange={(event) => update("name", event.target.value)} required /></div>
@@ -153,7 +153,7 @@ export default function AdminPaymentsPage() {
                 <p className="text-sm font-medium">网关当前支持的资产与网络</p>
                 {assetsError ? <p role="alert" className="mt-1 text-xs text-destructive">读取支持资产失败：{assetsError}。请检查网关连通性后刷新。</p> : supportedAssets.length ? <div className="mt-2 flex flex-wrap gap-2">{supportedAssets.map((asset) => <Badge key={asset.network} variant="secondary">{asset.display_name} · {asset.network} · {asset.tokens.join(", ")}</Badge>)}</div> : <p className="mt-1 text-xs text-muted-foreground">当前未返回可用资产，请检查网关配置或稍后刷新。</p>}
               </div>
-              <div className="flex justify-end"><Button type="submit" disabled={saving || !!channelLoadError || !form.secret_key.trim()}><Save className="mr-2 size-4" />{saving ? "正在保存…" : "保存渠道配置"}</Button></div>
+              <div className="flex justify-end"><Button type="submit" disabled={saving || !form.secret_key.trim()}><Save className="mr-2 size-4" />{saving ? "正在保存…" : "保存渠道配置"}</Button></div>
             </form>
           )}
         </CardContent>
