@@ -21,7 +21,7 @@ export default function OrdersPage(){
   catch(err){if(requestID===requestSequence.current)setError(err instanceof Error?err.message:"读取订单失败")}
   finally{if(requestID===requestSequence.current)setLoading(false)}
  },[offset])
- useEffect(()=>{void load(0)},[])
+ useEffect(()=>{void load(0);return()=>{requestSequence.current+=1}},[])
  const pages=Math.max(1,Math.ceil(total/limit))
  return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
   <div className="flex flex-wrap items-end justify-between gap-3"><div><Badge variant="secondary" className="mb-2">账户业务</Badge><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">我的订单</h1><p className="mt-2 text-sm text-muted-foreground">查看套餐购买记录、支付方式和订单状态。订单按当前登录账号隔离。</p></div><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading?"animate-spin":""}`}/>刷新</Button></div>
