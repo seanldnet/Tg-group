@@ -122,7 +122,7 @@ export default function AdminAgentLevelsPage() {
         <Card>
           <CardHeader><CardTitle className="text-base">等级目录</CardTitle><CardDescription>已配置 {items.length} 个等级；已停用等级不会出现在用户可选目录。</CardDescription></CardHeader>
           <CardContent>
-            {loading ? <p className="py-8 text-center text-sm text-muted-foreground">正在读取…</p> : items.length ? (
+            {loading ? <p className="py-8 text-center text-sm text-muted-foreground">正在读取…</p> : error && items.length === 0 ? <p className="py-8 text-center text-sm text-destructive">代理等级读取失败，请刷新重试。</p> : items.length ? (
               <div className="space-y-3">
                 {items.map((item) => (
                   <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
