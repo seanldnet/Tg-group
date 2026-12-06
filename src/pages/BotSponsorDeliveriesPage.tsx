@@ -20,7 +20,7 @@ export default function BotSponsorDeliveriesPage({botID,sponsorID,sponsorName}:{
  const [error,setError]=useState("")
  const requestSequence=useRef(0)
  const load=useCallback(async(nextOffset=offset)=>{const requestID=++requestSequence.current;setLoading(true);setError("");try{const result=await listBotSponsorDeliveries(botID,sponsorID,limit,nextOffset);if(requestID!==requestSequence.current)return;setItems(result.items);setTotal(result.total);setOffset(nextOffset)}catch(cause){if(requestID===requestSequence.current)setError(cause instanceof Error?cause.message:"读取赞助商发送记录失败")}finally{if(requestID===requestSequence.current)setLoading(false)}},[botID,sponsorID,offset])
- useEffect(()=>{void load(0)},[botID,sponsorID])
+ useEffect(()=>{void load(0);return()=>{requestSequence.current+=1}},[botID,sponsorID])
  const triggerLabel=(value:string)=>value==="schedule"?"定时推送":value==="join"?"新成员入群":"群聊沉寂"
  return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
   <div className="space-y-2"><Button asChild variant="ghost" size="sm" className="-ml-3"><a href={`/dashboard/bots/${botID}/settings`}><ArrowLeft className="mr-2 size-4"/>返回机器人设置</a></Button><div className="flex items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight">赞助商发送记录</h1><p className="mt-1 text-sm text-muted-foreground">{sponsorName||"当前赞助商"} · 最近发送尝试与执行结果</p></div><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className={"mr-2 size-4 "+(loading?"animate-spin":"")}/>刷新</Button></div></div>
