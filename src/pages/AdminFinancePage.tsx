@@ -37,7 +37,7 @@ export default function AdminFinancePage(){
   try{const result=await getAdminFinanceSummary();if(requestID===summaryRequestSequence.current)setSummary(result)}
   catch(err){if(requestID===summaryRequestSequence.current)setSummaryError(err instanceof Error?err.message:"读取财务概览失败")}
  },[])
- useEffect(()=>{void load(0,"","");void loadSummary()},[])
+ useEffect(()=>{void load(0,"","");void loadSummary();return()=>{ledgerRequestSequence.current+=1;summaryRequestSequence.current+=1}},[])
  function filterType(value:string){setEntryType(value);void load(0,value,appliedQuery)}
  function search(){const value=query.trim();setAppliedQuery(value);void load(0,entryType,value)}
  const pages=Math.max(1,Math.ceil(total/limit))
