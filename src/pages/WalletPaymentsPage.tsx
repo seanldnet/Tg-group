@@ -68,7 +68,7 @@ export default function WalletPaymentsPage() {
   useEffect(() => {
     void load(0)
     return () => { requestSequence.current += 1 }
-  }, [load])
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
