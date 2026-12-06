@@ -36,7 +36,7 @@ export default function AdminAgentLevelsPage() {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { void load();return()=>{requestSequence.current+=1} }, [load])
 
   function startEdit(item: AgentLevel) {
     setEditingID(item.id)
