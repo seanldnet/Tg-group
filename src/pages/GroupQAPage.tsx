@@ -10,6 +10,11 @@ import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/com
 import { Textarea } from "@/components/ui/textarea"
 
 type QAConfig={triggers:string[];match_mode:"exact"|"contains"|"prefix";response:string;case_sensitive:boolean}
+function normalizeQAConfig(value:unknown):QAConfig{
+ const raw=value&&typeof value==="object"&&!Array.isArray(value)?value as Record<string,unknown>:{}
+ const mode=raw.match_mode==="exact"||raw.match_mode==="prefix"?raw.match_mode:"contains"
+ return {triggers:Array.isArray(raw.triggers)?raw.triggers.filter((item):item is string=>typeof item==="string"):[],match_mode:mode,response:typeof raw.response==="string"?raw.response:"",case_sensitive:raw.case_sensitive===true}
+}
 export default function GroupQAPage({groupID}:{groupID:string}){
  const [group,setGroup]=useState<TelegramGroup|null>(null)
  const [rules,setRules]=useState<TelegramGroupRule[]>([])
@@ -40,7 +45,7 @@ export default function GroupQAPage({groupID}:{groupID:string}){
  useEffect(()=>{void refresh();return()=>{requestSequence.current+=1}},[refresh])
  function reset(){setEditingID("");setName("自动问答");setTriggers("");setMatchMode("contains");setResponse("");setCaseSensitive(false);setEnabled(true);setPriority("100")}
  function edit(item:TelegramGroupRule){
-  const cfg=item.config as unknown as QAConfig
+  const cfg=normalizeQAConfig(item.config)
   setEditingID(item.id);setName(item.name);setTriggers((cfg.triggers||[]).join("\n"));setMatchMode(cfg.match_mode||"contains");setResponse(cfg.response||"");setCaseSensitive(Boolean(cfg.case_sensitive));setEnabled(item.enabled);setPriority(String(item.priority))
  }
  async function save(){
@@ -78,7 +83,7 @@ export default function GroupQAPage({groupID}:{groupID:string}){
    <div className="flex gap-2"><Button onClick={()=>void save()} disabled={saving||loading||!group}>{saving?<RefreshCw className="mr-2 size-4 animate-spin"/>:<Save className="mr-2 size-4"/>}{editingID?"保存修改":"创建问答规则"}</Button>{editingID&&<Button variant="outline" onClick={reset} disabled={saving}>取消编辑</Button>}</div>
   </CardContent></Card>
   <Card><CardHeader><CardTitle>当前群组问答规则（{rules.length}）</CardTitle><CardDescription>问答规则只在当前群组执行，不会同步到其他机器人或其他群组。</CardDescription></CardHeader><CardContent className="space-y-3">
-   {loading?<p className="py-8 text-center text-sm text-muted-foreground">正在加载规则…</p>:error&&rules.length===0?<div className="flex flex-col items-center gap-3 py-8"><p className="text-sm text-destructive">无法读取当前群组的问答规则。</p><Button size="sm" variant="outline" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="mr-2 size-4"/>重试</Button></div>:rules.length===0?<div className="py-8 text-center"><MessageCircleQuestion className="mx-auto mb-2 size-8 text-muted-foreground/50"/><p className="text-sm text-muted-foreground">当前群组尚未配置自动问答。</p><Button className="mt-3" variant="outline" onClick={()=>{reset();document.getElementById("qa-rule-form")?.scrollIntoView({behavior:"smooth"})}}><Plus className="mr-2 size-4"/>添加第一条规则</Button></div>:rules.map(item=>{const cfg=item.config as unknown as QAConfig;return <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{item.name}</span><Badge variant={item.enabled?"default":"secondary"}>{item.enabled?"已启用":"已停用"}</Badge><Badge variant="outline">{cfg.match_mode==="exact"?"完全匹配":cfg.match_mode==="prefix"?"前缀匹配":"包含匹配"}</Badge></div><p className="mt-1 text-xs text-muted-foreground">触发词：{(cfg.triggers||[]).join("、")}</p><p className="mt-2 whitespace-pre-wrap text-sm">{cfg.response}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>edit(item)} disabled={saving}>编辑</Button><Button size="sm" variant="destructive" onClick={()=>void remove(item.id)} disabled={saving}><Trash2 className="mr-1 size-3.5"/>删除</Button></div></div>})}
+   {loading?<p className="py-8 text-center text-sm text-muted-foreground">正在加载规则…</p>:error&&rules.length===0?<div className="flex flex-col items-center gap-3 py-8"><p className="text-sm text-destructive">无法读取当前群组的问答规则。</p><Button size="sm" variant="outline" onClick={()=>void refresh()} disabled={loading}><RefreshCw className="mr-2 size-4"/>重试</Button></div>:rules.length===0?<div className="py-8 text-center"><MessageCircleQuestion className="mx-auto mb-2 size-8 text-muted-foreground/50"/><p className="text-sm text-muted-foreground">当前群组尚未配置自动问答。</p><Button className="mt-3" variant="outline" onClick={()=>{reset();document.getElementById("qa-rule-form")?.scrollIntoView({behavior:"smooth"})}}><Plus className="mr-2 size-4"/>添加第一条规则</Button></div>:rules.map(item=>{const cfg=normalizeQAConfig(item.config);return <div key={item.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border p-3"><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{item.name}</span><Badge variant={item.enabled?"default":"secondary"}>{item.enabled?"已启用":"已停用"}</Badge><Badge variant="outline">{cfg.match_mode==="exact"?"完全匹配":cfg.match_mode==="prefix"?"前缀匹配":"包含匹配"}</Badge></div><p className="mt-1 text-xs text-muted-foreground">触发词：{(cfg.triggers||[]).join("、")}</p><p className="mt-2 whitespace-pre-wrap text-sm">{cfg.response}</p></div><div className="flex gap-2"><Button size="sm" variant="outline" onClick={()=>edit(item)} disabled={saving}>编辑</Button><Button size="sm" variant="destructive" onClick={()=>void remove(item.id)} disabled={saving}><Trash2 className="mr-1 size-3.5"/>删除</Button></div></div>})}
   </CardContent></Card>
  </main>
 }
