@@ -7,6 +7,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function formatUSDT(value: number) {
   return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)
 }
@@ -34,6 +40,7 @@ export default function AgentCenterPage() {
   const [ledgerPage, setLedgerPage] = useState(0)
   const [historyLoading, setHistoryLoading] = useState("")
   const [historyError, setHistoryError] = useState("")
+  const [historyRetry, setHistoryRetry] = useState<{ kind: "recharge" | "upgrade" | "ledger"; page: number } | null>(null)
   const [rechargeAmount, setRechargeAmount] = useState("100")
   const [recharging, setRecharging] = useState(false)
   const [refreshingRechargeID, setRefreshingRechargeID] = useState("")
@@ -57,6 +64,7 @@ export default function AgentCenterPage() {
     }
     setHistoryLoading("")
     setHistoryError("")
+    setHistoryRetry(null)
     setLoading(true)
     setError("")
     setRechargeLoadError("")
@@ -90,10 +98,12 @@ export default function AgentCenterPage() {
     const requestID = ++historyRequestSequence.current[kind]
     setHistoryLoading(kind)
     setHistoryError("")
+    setHistoryRetry(null)
     try {
       if (kind === "recharge") {
         const result = await listWalletRecharges(10, targetPage * 10)
         if (requestID !== historyRequestSequence.current[kind]) return
+        setHistoryRetry(null)
         setRechargeOrders(result.items)
         setRechargeTotal(result.total)
         setRechargePage(targetPage)
@@ -101,18 +111,23 @@ export default function AgentCenterPage() {
       } else if (kind === "upgrade") {
         const result = await listAgentUpgradeOrders(10, targetPage * 10)
         if (requestID !== historyRequestSequence.current[kind]) return
+        setHistoryRetry(null)
         setUpgradeOrders(result.items)
         setUpgradeOrderTotal(result.total)
         setUpgradePage(targetPage)
       } else {
         const result = await listWalletLedger(20, targetPage * 20)
         if (requestID !== historyRequestSequence.current[kind]) return
+        setHistoryRetry(null)
         setLedger(result.items)
         setLedgerTotal(result.total)
         setLedgerPage(targetPage)
       }
     } catch (err) {
-      if (requestID === historyRequestSequence.current[kind]) setHistoryError(err instanceof Error ? err.message : "读取账户历史记录失败")
+      if (requestID === historyRequestSequence.current[kind]) {
+        setHistoryError(err instanceof Error ? err.message : "读取账户历史记录失败")
+        setHistoryRetry({ kind, page: targetPage })
+      }
     } finally {
       if (requestID === historyRequestSequence.current[kind]) setHistoryLoading("")
     }
@@ -184,7 +199,13 @@ export default function AgentCenterPage() {
     }
   }
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    return () => {
+      loadRequestSequence.current += 1
+      for (const kind of ["recharge", "upgrade", "ledger"] as const) historyRequestSequence.current[kind] += 1
+    }
+  }, [load])
 
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
@@ -203,7 +224,7 @@ export default function AgentCenterPage() {
         </Button>
       </div>
 
-      {historyError && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">读取历史记录失败：{historyError}</div>}
+      {historyError && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>读取历史记录失败：{historyError}</span>{historyRetry && <Button size="sm" variant="outline" onClick={() => void loadHistory(historyRetry.kind, historyRetry.page)} disabled={historyLoading !== ""}>重试读取</Button>}</div>}
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
@@ -305,7 +326,7 @@ export default function AgentCenterPage() {
               <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">充值订单 · 共 {rechargeTotal} 笔</p><div className="flex items-center gap-2"><Button size="sm" variant="outline" disabled={historyLoading!==""||rechargePage===0} onClick={()=>void loadHistory("recharge",rechargePage-1)}>上一页</Button><span className="text-xs text-muted-foreground">第 {rechargePage+1} / {Math.max(1,Math.ceil(rechargeTotal/10))} 页</span><Button size="sm" variant="outline" disabled={historyLoading!==""||(rechargePage+1)*10>=rechargeTotal} onClick={()=>void loadHistory("recharge",rechargePage+1)}>下一页</Button></div></div>
               {rechargeOrders.map((order) => (
                 <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
-                  <div><p className="text-sm font-medium">{order.order_no}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()}</p></div>
+                  <div><p className="text-sm font-medium">{order.order_no}</p><p className="mt-1 text-xs text-muted-foreground">{formatDate(order.created_at)}</p></div>
                   <div className="text-right"><p className="font-semibold tabular-nums">{formatUSDT(order.amount_usdt)} USDT</p><div className="flex flex-col items-end gap-2"><Badge variant={order.status === "paid" ? "default" : order.status === "pending" ? "secondary" : "destructive"}>{order.status === "paid" ? "已到账" : order.status === "pending" ? (order.provider_status === 5 ? "链上确认中" : order.provider_status === 2 ? "等待入账回调" : "待支付") : order.status === "review" ? "待核查" : order.status === "expired" ? "已过期" : "失败"}</Badge>{order.status === "pending" && order.provider_trade_id && <Button size="sm" variant="outline" disabled={refreshingRechargeID === order.id} onClick={() => void handleRefreshRecharge(order.id)}>{refreshingRechargeID === order.id ? "查询中…" : "刷新支付状态"}</Button>}</div></div>
                 </div>
               ))}
@@ -326,7 +347,7 @@ export default function AgentCenterPage() {
                 <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
                   <div className="min-w-0">
                     <p className="font-medium">{order.order_no}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">{new Date(order.created_at).toLocaleString()} · {order.payment_method === "wallet" ? "钱包余额支付" : order.payment_method.toUpperCase()}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{formatDate(order.created_at)} · {order.payment_method === "wallet" ? "钱包余额支付" : order.payment_method.toUpperCase()}</p>
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular-nums">{formatUSDT(order.amount_usdt)} USDT</p>
@@ -366,7 +387,7 @@ export default function AgentCenterPage() {
                 <tbody>
                   {ledger.map((entry) => (
                     <tr key={entry.id} className="border-b last:border-0">
-                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{new Date(entry.created_at).toLocaleString()}</td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">{formatDate(entry.created_at)}</td>
                       <td className="px-3 py-3">{entryLabel(entry.entry_type)}</td>
                       <td className="max-w-[240px] truncate px-3 py-3 text-muted-foreground">{entry.description || entry.reference_id || "—"}</td>
                       <td className={`px-3 py-3 text-right font-medium tabular-nums ${entry.amount_usdt > 0 ? "text-emerald-600" : "text-foreground"}`}>{entry.amount_usdt > 0 ? "+" : ""}{formatUSDT(entry.amount_usdt)}</td>

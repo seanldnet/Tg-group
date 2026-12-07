@@ -23,6 +23,7 @@ export default function PlanCatalogPage({ admin = false }: { admin?: boolean }) 
   const [form,setForm]=useState(emptyForm)
   const loadSequence=useRef(0)
   const actionSequence=useRef(0)
+  const purchaseKeys=useRef<Record<string,string>>({})
 
   const load=useCallback(async()=>{
     const requestID=++loadSequence.current
@@ -37,10 +38,14 @@ export default function PlanCatalogPage({ admin = false }: { admin?: boolean }) 
   useEffect(()=>{void load();return()=>{loadSequence.current+=1;actionSequence.current+=1}},[load])
 
   async function buy(item:Plan){
+    if(!window.confirm(`确认使用钱包余额 ${new Intl.NumberFormat("en-US").format(item.price_usdt)} USDT 购买“${item.name}”吗？支付成功后将立即开通或续期授权。`))return
     const requestID=++actionSequence.current
+    const idempotencyKey=purchaseKeys.current[item.id]??crypto.randomUUID()
+    purchaseKeys.current[item.id]=idempotencyKey
     setPurchasingID(item.id);setError("");setNotice("")
     try{
-      const order=await purchasePlanWithWallet(item.id,crypto.randomUUID())
+      const order=await purchasePlanWithWallet(item.id,idempotencyKey)
+      delete purchaseKeys.current[item.id]
       if(requestID===actionSequence.current)setNotice(`购买成功，订单 ${order.order_no} 已支付，套餐授权已自动开通/续期。`)
       if(requestID===actionSequence.current)await load()
     }catch(err){if(requestID===actionSequence.current)setError(err instanceof Error?err.message:"套餐购买失败")}

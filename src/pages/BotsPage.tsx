@@ -38,11 +38,18 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 export default function BotsPage() {
   const [items, setItems] = useState<TelegramBot[]>([])
   const [loading, setLoading] = useState(true)
   const [busyID, setBusyID] = useState("")
   const [error, setError] = useState("")
+  const [loadError, setLoadError] = useState("")
   const [notice, setNotice] = useState("")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [dialogMode, setDialogMode] = useState<"add" | "rotate">("add")
@@ -55,14 +62,18 @@ export default function BotsPage() {
 
   const refresh = useCallback(async () => {
     const requestID = ++requestSequence.current
+    setLoading(true)
     setError("")
+    setLoadError("")
     try {
       const response = await listBots()
       if (requestID !== requestSequence.current) return
       setItems(response.items)
     } catch (cause) {
       if (requestID !== requestSequence.current) return
-      setError(cause instanceof Error ? cause.message : "加载 Bot 列表失败")
+      const message = cause instanceof Error ? cause.message : "加载 Bot 列表失败"
+      setError(message)
+      setLoadError(message)
     } finally {
       if (requestID === requestSequence.current) setLoading(false)
     }
@@ -70,6 +81,7 @@ export default function BotsPage() {
 
   useEffect(() => {
     void refresh()
+    return () => { requestSequence.current += 1 }
   }, [refresh])
 
   const filteredItems = useMemo(() => {
@@ -194,6 +206,8 @@ export default function BotsPage() {
             </div>
             {loading ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载 Bot 列表...</p>
+            ) : loadError && items.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center"><p className="text-sm text-destructive">Bot 列表读取失败，暂时无法确认接入状态。</p><Button variant="outline" onClick={() => void refresh()}>重试</Button></div>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
                 <Bot className="size-9 text-muted-foreground/60" />
@@ -230,7 +244,7 @@ export default function BotsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
-                        {new Date(bot.verified_at).toLocaleString()}
+                        {formatDate(bot.verified_at)}
                       </TableCell>
                       <TableCell>
                         <div className="flex justify-end gap-1">

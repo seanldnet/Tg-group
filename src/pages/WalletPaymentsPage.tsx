@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { AlertCircle, ArrowUpRight, CheckCircle2, Clock3, RefreshCw, Wallet } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -46,29 +46,35 @@ export default function WalletPaymentsPage() {
   const [refreshingID, setRefreshingID] = useState("")
   const [error, setError] = useState("")
   const [notice, setNotice] = useState("")
+  const requestSequence = useRef(0)
 
   const load = useCallback(async (targetPage = page) => {
+    const requestID = ++requestSequence.current
     setLoading(true)
     setError("")
     try {
       const result = await listWalletRecharges(PAGE_SIZE, targetPage * PAGE_SIZE)
+      if (requestID !== requestSequence.current) return
       setOrders(result.items)
       setTotal(result.total)
       setPage(targetPage)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "读取充值订单失败")
+      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "读取充值订单失败")
     } finally {
-      setLoading(false)
+      if (requestID === requestSequence.current) setLoading(false)
     }
   }, [page])
 
-  useEffect(() => { void load(0) }, [])
+  useEffect(() => {
+    void load(0)
+    return () => { requestSequence.current += 1 }
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError("")
     setNotice("")
-    if (!/^\\d+$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) {
+    if (!/^\d+$/.test(amount) || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) {
       setError("充值金额必须是大于 0 的整数 USDT。")
       return
     }

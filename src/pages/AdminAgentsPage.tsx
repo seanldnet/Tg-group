@@ -9,6 +9,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 const limit = 25
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 export default function AdminAgentsPage() {
   const [items,setItems] = useState<AdminAgent[]>([])
   const [search,setSearch] = useState("")
@@ -30,7 +36,7 @@ export default function AdminAgentsPage() {
     finally { if(requestID===requestSequence.current)setLoading(false) }
   },[offset,appliedSearch])
 
-  useEffect(() => { void load(0,"") },[])
+  useEffect(() => { void load(0,"");return()=>{requestSequence.current+=1} },[])
   async function submitSearch() { const value=search.trim();setAppliedSearch(value);await load(0,value) }
 
   return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
@@ -50,7 +56,7 @@ export default function AdminAgentsPage() {
             <TableCell>{item.parent_email || <span className="text-muted-foreground">顶级代理</span>}</TableCell><TableCell>{item.direct_children}</TableCell>
             <TableCell className="whitespace-nowrap font-medium tabular-nums">{new Intl.NumberFormat("en-US").format(item.wallet_balance_usdt)} USDT</TableCell>
             <TableCell><Badge variant={item.status==="active"?"default":"destructive"}>{item.status==="active"?"正常":item.status}</Badge></TableCell>
-            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</TableCell>
+            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(item.created_at)}</TableCell>
           </TableRow>)}</TableBody></Table></div>}
         <div className="flex items-center justify-between border-t pt-4 text-sm text-muted-foreground"><span>显示 {items.length?offset+1:0}–{offset+items.length} / {total}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={offset===0||loading} onClick={() => void load(Math.max(0,offset-limit))}>上一页</Button><Button size="sm" variant="outline" disabled={offset+limit>=total||loading} onClick={() => void load(offset+limit)}>下一页</Button></div></div>
       </CardContent>

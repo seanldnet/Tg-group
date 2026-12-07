@@ -28,6 +28,11 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+function formatDate(value: string) {
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function groupTypeLabel(type: TelegramGroup["chat_type"]) {
   if (type === "supergroup") return "超级群组"
   if (type === "channel") return "频道"
@@ -70,6 +75,7 @@ export default function GroupsPage() {
 
   useEffect(() => {
     void refresh()
+    return () => { requestSequence.current += 1 }
   }, [refresh])
 
   const filteredItems = useMemo(() => {
@@ -128,8 +134,13 @@ export default function GroupsPage() {
                 </SelectContent>
               </Select>
             </div>
-            {loading ? (
+            {loading || refreshing ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载群组列表...</p>
+            ) : items.length === 0 && error ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <p className="text-sm text-destructive">群组列表暂时无法读取，请检查连接后重试。</p>
+                <Button variant="outline" onClick={() => void refresh(true)} disabled={refreshing}>重试加载</Button>
+              </div>
             ) : items.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-12 text-center">
                 <Hash className="size-9 text-muted-foreground/60" />
@@ -165,7 +176,7 @@ export default function GroupsPage() {
                         <TableCell className="font-mono text-xs">{group.telegram_chat_id}</TableCell>
                         <TableCell><Badge variant="outline">{groupTypeLabel(group.chat_type)}</Badge>{group.is_forum && <Badge className="ml-1" variant="secondary">话题</Badge>}</TableCell>
                         <TableCell className="font-mono text-xs">{group.bot_id.slice(0, 8)}…</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{new Date(group.last_seen_at).toLocaleString()}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">{formatDate(group.last_seen_at)}</TableCell>
                         <TableCell><Badge variant={group.status === "active" ? "default" : "secondary"}>{groupStatusLabel(group.status)}</Badge></TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">

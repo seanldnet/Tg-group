@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { AlertCircle, CreditCard, RefreshCw, Save, ShieldCheck } from "lucide-react"
+import { AlertCircle, RefreshCw, Save, ShieldCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -9,13 +9,21 @@ import { getGMPaySupportedAssets, listAdminPaymentChannels, listAdminRechargeOrd
 
 const initial = { name: "EPUSDT GMPay", base_url: "", merchant_pid: "", secret_key: "", currency: "usd", token: "usdt", network: "tron", enabled: false }
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 export default function AdminPaymentsPage() {
   const [form, setForm] = useState(initial)
   const [status, setStatus] = useState<PaymentChannelStatus | null>(null)
+  const [channelLoadError, setChannelLoadError] = useState("")
   const [supportedAssets, setSupportedAssets] = useState<SupportedPaymentAsset[]>([])
   const [assetsError, setAssetsError] = useState("")
   const [rechargeOrders, setRechargeOrders] = useState<AdminRechargeOrder[]>([])
   const [rechargeTotal, setRechargeTotal] = useState(0)
+  const [ordersError, setOrdersError] = useState("")
   const [statusFilter, setStatusFilter] = useState("")
   const [page, setPage] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -24,39 +32,70 @@ export default function AdminPaymentsPage() {
   const [notice, setNotice] = useState("")
   const requestSequence = useRef(0)
 
-  async function load(targetPage = page) {
+  async function load(targetPage = page, targetStatusFilter = statusFilter) {
     const requestID = ++requestSequence.current
     setLoading(true)
     setError("")
-    setAssetsError("")
-    try {
-      const [result, orders] = await Promise.all([
-        listAdminPaymentChannels(),
-        listAdminRechargeOrders(statusFilter, 20, targetPage * 20),
-      ])
-      const assets = await getGMPaySupportedAssets()
-        .then((value) => ({ items: value.supported_assets, error: "" }))
-        .catch((cause) => ({ items: [] as SupportedPaymentAsset[], error: cause instanceof Error ? cause.message : "读取网关支持资产失败" }))
-      if (requestID !== requestSequence.current) return
-      setSupportedAssets(assets.items)
-      setAssetsError(assets.error)
-      setRechargeOrders(orders.items)
-      setRechargeTotal(orders.total)
-      setPage(targetPage)
-      const channel = result.items.find((item) => item.code === "epusdt_gmpay")
-      setStatus(channel ?? null)
-      if (channel) setForm((current) => ({ ...current, name: channel.name, base_url: channel.base_url, merchant_pid: channel.merchant_pid, currency: channel.currency, token: channel.token, network: channel.network, enabled: channel.enabled, secret_key: "" }))
-    } catch (cause) {
-      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "读取支付渠道失败")
-    } finally {
-      if (requestID === requestSequence.current) setLoading(false)
+    setOrdersError("")
+    const failures: string[] = []
+    const [channelsResult, ordersResult, assetsResult] = await Promise.allSettled([
+      listAdminPaymentChannels(),
+      listAdminRechargeOrders(targetStatusFilter, 20, targetPage * 20),
+      getGMPaySupportedAssets(),
+    ])
+    if (requestID !== requestSequence.current) return
+
+    if (channelsResult.status === "fulfilled") {
+      const channel = channelsResult.value.items.find((item) => item.code === "epusdt_gmpay") ?? null
+      setStatus(channel)
+      setChannelLoadError("")
+      if (channel) setForm((current) => ({
+        ...current,
+        name: channel.name,
+        base_url: channel.base_url,
+        merchant_pid: channel.merchant_pid,
+        currency: channel.currency,
+        token: channel.token,
+        network: channel.network,
+        enabled: channel.enabled,
+        secret_key: "",
+      }))
+    } else {
+      const message = channelsResult.reason instanceof Error ? channelsResult.reason.message : "读取支付渠道失败"
+      setChannelLoadError(message)
+      failures.push(message)
     }
+
+    if (ordersResult.status === "fulfilled") {
+      setRechargeOrders(ordersResult.value.items)
+      setRechargeTotal(ordersResult.value.total)
+      setPage(targetPage)
+    } else {
+      const message = ordersResult.reason instanceof Error ? ordersResult.reason.message : "读取充值订单失败"
+      setOrdersError(message)
+      failures.push(message)
+    }
+
+    if (assetsResult.status === "fulfilled") {
+      setSupportedAssets(assetsResult.value.supported_assets)
+      setAssetsError("")
+    } else {
+      const message = assetsResult.reason instanceof Error ? assetsResult.reason.message : "读取网关支持资产失败"
+      setSupportedAssets([])
+      setAssetsError(message)
+    }
+
+    setError(failures.length ? failures.join("；") : "")
+    setLoading(false)
   }
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load(0, "");return()=>{requestSequence.current+=1} }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    let gatewayURL: URL
+    try { gatewayURL = new URL(form.base_url.trim()) } catch { setError("请输入有效的支付网关 HTTPS 地址。"); return }
+    if (gatewayURL.protocol !== "https:") { setError("支付网关必须使用 HTTPS 地址。"); return }
     setSaving(true)
     setError("")
     setNotice("")
@@ -85,7 +124,7 @@ export default function AdminPaymentsPage() {
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">支付渠道配置</h1>
           <p className="mt-2 text-sm text-muted-foreground">配置 EPUSDT GMPay 商户凭证与收银台参数，密钥使用 AES-256-GCM 加密保存。</p>
         </div>
-        <CreditCard className="size-8 text-muted-foreground" />
+        <Button variant="outline" onClick={() => void load(page, statusFilter)} disabled={loading || saving}><RefreshCw className={"mr-2 size-4 " + (loading ? "animate-spin" : "")} />刷新页面数据</Button>
       </div>
 
       {error && <div role="alert" className="flex gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><AlertCircle className="size-4 shrink-0" />{error}</div>}
@@ -100,11 +139,11 @@ export default function AdminPaymentsPage() {
           <CardDescription>新接入使用 GMPay HMAC-SHA256 协议。支付网关必须使用 HTTPS；币种和网络需要与 EPUSDT 公共配置支持项一致。</CardDescription>
         </CardHeader>
         <CardContent>
-          {loading ? <p className="py-6 text-center text-sm text-muted-foreground">正在读取配置…</p> : (
+          {loading ? <p className="py-6 text-center text-sm text-muted-foreground">正在读取配置…</p> : channelLoadError ? <div className="flex flex-col items-center gap-3 py-8 text-center"><p className="text-sm text-destructive">支付渠道配置读取失败，当前表单内容不能作为已保存配置使用。</p><Button size="sm" variant="outline" onClick={() => void load(page, statusFilter)} disabled={loading}><RefreshCw className="mr-2 size-4" />重试读取配置</Button></div> : (
             <form className="space-y-5" onSubmit={submit}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label htmlFor="payment-name">渠道名称</Label><Input id="payment-name" value={form.name} onChange={(event) => update("name", event.target.value)} required /></div>
-                <div className="space-y-2"><Label htmlFor="payment-base-url">EPUSDT 网关 HTTPS 地址</Label><Input id="payment-base-url" value={form.base_url} onChange={(event) => update("base_url", event.target.value)} placeholder="https://pay.example.com" required /></div>
+                <div className="space-y-2"><Label htmlFor="payment-base-url">EPUSDT 网关 HTTPS 地址</Label><Input id="payment-base-url" type="url" inputMode="url" autoComplete="url" maxLength={500} value={form.base_url} onChange={(event) => update("base_url", event.target.value)} placeholder="https://pay.example.com" required /></div>
                 <div className="space-y-2"><Label htmlFor="payment-pid">商户 PID</Label><Input id="payment-pid" value={form.merchant_pid} onChange={(event) => update("merchant_pid", event.target.value)} required /></div>
                 <div className="space-y-2"><Label htmlFor="payment-secret">商户 Secret Key</Label><Input id="payment-secret" type="password" autoComplete="new-password" value={form.secret_key} onChange={(event) => update("secret_key", event.target.value)} placeholder="保存后不会回显；更新时请重新输入" required /></div>
                 <div className="space-y-2"><Label htmlFor="payment-currency">计价币种</Label><Input id="payment-currency" value={form.currency} onChange={(event) => update("currency", event.target.value)} required /></div>
@@ -136,17 +175,18 @@ export default function AdminPaymentsPage() {
               <option value="expired">已过期</option>
               <option value="failed">失败</option>
             </select>
-            <Button size="sm" variant="outline" onClick={() => void load(0)} disabled={loading}>筛选</Button>
-            <Button size="sm" variant="ghost" onClick={() => void load()} disabled={loading}><RefreshCw className={"mr-2 size-4 " + (loading ? "animate-spin" : "")} />刷新</Button>
+            <Button size="sm" variant="outline" onClick={() => void load(0, statusFilter)} disabled={loading}>筛选</Button>
+            <Button size="sm" variant="ghost" onClick={() => void load(page, statusFilter)} disabled={loading}><RefreshCw className={"mr-2 size-4 " + (loading ? "animate-spin" : "")} />刷新</Button>
           </div>
         </CardHeader>
         <CardContent>
+          {ordersError && <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"><span>充值订单读取失败：{ordersError}</span><Button size="sm" variant="outline" onClick={() => void load(page, statusFilter)} disabled={loading}>重试</Button></div>}
           {rechargeOrders.length ? (
             <div className="space-y-3">
               {rechargeOrders.map((order) => (
                 <div key={order.id} className="space-y-2 rounded-lg border p-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0"><p className="font-medium">{order.order_no}</p><p className="mt-1 break-all text-xs text-muted-foreground">{order.email} · {order.channel_code} · {new Date(order.created_at).toLocaleString()}</p></div>
+                    <div className="min-w-0"><p className="font-medium">{order.order_no}</p><p className="mt-1 break-all text-xs text-muted-foreground">{order.email} · {order.channel_code} · {formatDate(order.created_at)}</p></div>
                     <Badge variant={order.status === "paid" ? "default" : order.status === "review" ? "destructive" : order.status === "pending" ? "secondary" : "outline"}>{order.status === "paid" ? "已到账" : order.status === "review" ? "待核查" : order.status === "pending" ? "待支付" : order.status === "expired" ? "已过期" : "失败"}</Badge>
                   </div>
                   <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
@@ -159,12 +199,12 @@ export default function AdminPaymentsPage() {
                 </div>
               ))}
             </div>
-          ) : <p className="py-8 text-center text-sm text-muted-foreground">{loading ? "正在读取充值订单…" : "暂无充值订单。"}</p>}
+          ) : <p className="py-8 text-center text-sm text-muted-foreground">{loading ? "正在读取充值订单…" : ordersError ? "暂时无法确认订单列表。" : "暂无充值订单。"}</p>}
           <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
             <p className="text-xs text-muted-foreground">第 {rechargeTotal === 0 ? 0 : page + 1} / {Math.max(1, Math.ceil(rechargeTotal / 20))} 页 · 共 {rechargeTotal} 笔</p>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => void load(page - 1)} disabled={loading || page === 0}>上一页</Button>
-              <Button size="sm" variant="outline" onClick={() => void load(page + 1)} disabled={loading || (page + 1) * 20 >= rechargeTotal}>下一页</Button>
+              <Button size="sm" variant="outline" onClick={() => void load(page - 1, statusFilter)} disabled={loading || page === 0}>上一页</Button>
+              <Button size="sm" variant="outline" onClick={() => void load(page + 1, statusFilter)} disabled={loading || (page + 1) * 20 >= rechargeTotal}>下一页</Button>
             </div>
           </div>
         </CardContent>
