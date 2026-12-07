@@ -24,7 +24,6 @@ export default function PlanCatalogPage({ admin = false }: { admin?: boolean }) 
   const loadSequence=useRef(0)
   const actionSequence=useRef(0)
   const purchaseKeys=useRef<Record<string,string>>({})
-  const purchaseKeys=useRef<Record<string,string>>({})
 
   const load=useCallback(async()=>{
     const requestID=++loadSequence.current
