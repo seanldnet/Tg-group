@@ -36,13 +36,13 @@ export default function AdminLicensesPage(){
   const next=item.status==="suspended"?"active":"suspended"
   if(!window.confirm(`确认将 ${item.plan_name}（${item.user_email}）授权设为${next==="active"?"生效":"暂停"}？`))return
   setBusyID(item.id);setError("");setNotice("")
-  try{await updateAdminLicenseStatus(item.id,next);setNotice("授权状态已更新。");await load()}
+  try{await updateAdminLicenseStatus(item.id,next);setNotice("授权状态已更新。");await load(offset,status,appliedQuery)}
   catch(err){setError(err instanceof Error?err.message:"更新授权状态失败")}
   finally{setBusyID("")}
  }
  const pages=Math.max(1,Math.ceil(total/limit))
  return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
-  <div className="flex flex-wrap items-end justify-between gap-3"><div><Badge variant="secondary" className="mb-2">平台管理</Badge><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">全站授权</h1><p className="mt-2 text-sm text-muted-foreground">查看用户套餐授权期限与额度。管理员可暂停或恢复未到期授权；到期授权必须通过购买续期，不能直接恢复。</p></div><Button variant="outline" onClick={()=>void load()} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading?"animate-spin":""}`}/>刷新</Button></div>
+  <div className="flex flex-wrap items-end justify-between gap-3"><div><Badge variant="secondary" className="mb-2">平台管理</Badge><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">全站授权</h1><p className="mt-2 text-sm text-muted-foreground">查看用户套餐授权期限与额度。管理员可暂停或恢复未到期授权；到期授权必须通过购买续期，不能直接恢复。</p></div><Button variant="outline" onClick={()=>void load(offset,status,appliedQuery)} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading?"animate-spin":""}`}/>刷新</Button></div>
   {error&&<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
   {notice&&<p role="status" className="rounded-lg border border-emerald-600/20 bg-emerald-600/5 p-3 text-sm">{notice}</p>}
   <Card><CardHeader><CardTitle className="text-base">授权记录</CardTitle><CardDescription>共 {total} 项授权</CardDescription></CardHeader><CardContent className="space-y-4">
