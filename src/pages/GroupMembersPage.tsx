@@ -69,6 +69,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
   const escalationPageSize = 10
   const escalationPageCount = Math.max(1, Math.ceil(escalationTotal / escalationPageSize))
   const memberRequestSequence = useRef(0)
+  const warningRequestSequence = useRef(0)
 
   const refresh = useCallback(async (manual = false, targetPage = 1, targetSearch = appliedSearch) => {
     const requestID = ++memberRequestSequence.current
@@ -104,11 +105,13 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
   }, [refresh])
 
   const openWarnings = async (userID: number) => {
+    const requestID = ++warningRequestSequence.current
     setWarningUserID(userID)
     setWarningBusy(true)
     setError("")
     try {
       const [response, executions] = await Promise.all([listGroupMemberWarnings(groupID, userID, warningPageSize, 0), listWarningEscalations(groupID, userID, escalationPageSize, 0)])
+      if (requestID !== warningRequestSequence.current) return
       setWarnings(response.items)
       setWarningTotal(response.total)
       setWarningPage(1)
@@ -116,10 +119,12 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
       setEscalationTotal(executions.total)
       setEscalationPage(1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "加载警告记录失败")
-      setWarnings([])
+      if (requestID === warningRequestSequence.current) {
+        setError(cause instanceof Error ? cause.message : "加载警告记录失败")
+        setWarnings([])
+      }
     } finally {
-      setWarningBusy(false)
+      if (requestID === warningRequestSequence.current) setWarningBusy(false)
     }
   }
 
@@ -203,7 +208,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
       const result = await bulkModerateGroupMembers(groupID, selectedUserIDs, action, duration)
       const failures = result.items.filter(item => !item.ok)
       setSelectedUserIDs([])
-      await refresh()
+      await refresh(false, page, appliedSearch)
       if (failures.length) setError(`批量操作完成：成功 ${result.succeeded} 位，失败 ${result.failed} 位。失败详情：${failures.slice(0, 5).map(item => `${item.telegram_user_id}: ${item.error}`).join("；")}`)
       else setNotice(`批量操作完成：成功处理 ${result.succeeded} 位成员。`)
     } catch (cause) {
@@ -224,7 +229,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
     }
     setActingUserID(member.telegram_user_id)
     setError("")
-    try { await moderateGroupMember(groupID, member.telegram_user_id, action, duration); await refresh() }
+    try { await moderateGroupMember(groupID, member.telegram_user_id, action, duration); await refresh(false, page, appliedSearch) }
     catch (cause) { setError(cause instanceof Error ? cause.message : "成员操作失败") }
     finally { setActingUserID(null) }
   }
@@ -374,7 +379,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => void addWarning()} disabled={warningBusy}>添加警告</Button>
                 <Button size="sm" variant="destructive" onClick={() => void clearWarnings()} disabled={warningBusy || warnings.length === 0}>清零全部警告</Button>
-                <Button size="sm" variant="outline" onClick={() => setWarningUserID(null)}>关闭</Button>
+                <Button size="sm" variant="outline" onClick={() => {warningRequestSequence.current += 1;setWarningUserID(null)}} disabled={warningBusy}>关闭</Button>
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium">递进处罚执行记录</p>
