@@ -18,11 +18,13 @@ export default function AIOverviewPage() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState("")
+  const [botsLoadFailed, setBotsLoadFailed] = useState(false)
   const requestSequence = useRef(0)
 
   const refresh = useCallback(async (manual = false) => {
     const requestID = ++requestSequence.current
     setError("")
+    setBotsLoadFailed(false)
     if (manual) setRefreshing(true)
     else setLoading(true)
     try {
@@ -36,7 +38,10 @@ export default function AIOverviewPage() {
       }))
       if (requestID === requestSequence.current) setRows(configs)
     } catch (cause) {
-      if (requestID === requestSequence.current) setError(cause instanceof Error ? cause.message : "读取机器人列表失败")
+      if (requestID === requestSequence.current) {
+        setBotsLoadFailed(true)
+        setError(cause instanceof Error ? cause.message : "读取机器人列表失败")
+      }
     } finally {
       if (requestID === requestSequence.current) {
         setLoading(false)
@@ -57,6 +62,7 @@ export default function AIOverviewPage() {
 
   const enabledCount = rows.filter(({ config }) => config?.enabled).length
   const configuredCount = rows.filter(({ config }) => config?.key_configured).length
+  const unknownCount = rows.filter(({ error: configError }) => Boolean(configError)).length
 
   return (
     <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
