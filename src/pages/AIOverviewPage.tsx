@@ -78,10 +78,11 @@ export default function AIOverviewPage() {
 
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
 
-      <section className="grid gap-3 sm:grid-cols-3">
-        <Card><CardHeader className="pb-2"><CardDescription>已接入 Bot</CardDescription><CardTitle className="text-2xl tabular-nums">{loading ? "—" : rows.length}</CardTitle></CardHeader></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>已配置 API Key</CardDescription><CardTitle className="text-2xl tabular-nums">{loading ? "—" : configuredCount}</CardTitle></CardHeader></Card>
-        <Card><CardHeader className="pb-2"><CardDescription>已启用 AI</CardDescription><CardTitle className="text-2xl tabular-nums">{loading ? "—" : enabledCount}</CardTitle></CardHeader></Card>
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card><CardHeader className="pb-2"><CardDescription>已接入 Bot</CardDescription><CardTitle className="text-2xl tabular-nums">{loading || refreshing || botsLoadFailed ? "—" : rows.length}</CardTitle></CardHeader></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>已确认配置 API Key</CardDescription><CardTitle className="text-2xl tabular-nums">{loading || refreshing || botsLoadFailed ? "—" : configuredCount}</CardTitle></CardHeader></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>已确认启用 AI</CardDescription><CardTitle className="text-2xl tabular-nums">{loading || refreshing || botsLoadFailed ? "—" : enabledCount}</CardTitle></CardHeader></Card>
+        <Card><CardHeader className="pb-2"><CardDescription>配置状态未知</CardDescription><CardTitle className="text-2xl tabular-nums">{loading || refreshing || botsLoadFailed ? "—" : unknownCount}</CardTitle></CardHeader></Card>
       </section>
 
       <Card>
