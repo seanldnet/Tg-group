@@ -187,6 +187,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
     }
   }
 
+  const canManageMembers = Boolean(permissions && ["administrator", "creator"].includes(permissions.bot_status) && permissions.can_restrict_members)
   const selectablePageIDs = items.filter(member => member.status !== "administrator" && member.status !== "creator").map(member => member.telegram_user_id)
   const allPageSelected = selectablePageIDs.length > 0 && selectablePageIDs.every(id => selectedUserIDs.includes(id))
 
@@ -260,7 +261,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
             </CardContent>
           </Card>
         )}
-        {permissions && (!["administrator", "creator"].includes(permissions.bot_status) || !permissions.can_restrict_members) && <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">请将机器人设为群管理员，并授予限制成员权限。</p>}
+        {permissions && !canManageMembers && <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">请将机器人设为群管理员，并授予限制成员权限。</p>}
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{notice}</p>}
 
@@ -296,7 +297,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
             {appliedSearch && <p className="mb-3 text-xs text-muted-foreground">当前搜索：{appliedSearch} · 匹配 {memberTotal} 位成员</p>}
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border p-3">
               <span className="mr-2 text-sm text-muted-foreground">已选 {selectedUserIDs.length} 位（最多 50 位）</span>
-              <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("mute")}>批量禁言</Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("mute")}>批量禁言</Button>
               <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unmute")}>批量解除禁言</Button>
               <Button size="sm" variant="destructive" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("ban")}>批量封禁</Button>
               <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unban")}>批量解封</Button>
@@ -349,7 +350,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                         <TableCell className="text-xs text-muted-foreground">{memberPermissions.length ? memberPermissions.join(" · ") : "—"}</TableCell>
                         <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.joined_at)}</TableCell>
                         <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.last_seen_at)}</TableCell>
-                        <TableCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void openWarnings(member.telegram_user_id)}><AlertTriangle className="mr-1 size-3" />警告记录</Button>{member.status === "kicked" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unban")}>解封</Button> : member.status === "restricted" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unmute")}>解除禁言</Button> : member.status === "member" ? <><Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "mute")}>禁言</Button><Button size="sm" variant="destructive" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "ban")}>封禁</Button></> : <span className="text-xs text-muted-foreground">不可操作</span>}</div></TableCell>
+                        <TableCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void openWarnings(member.telegram_user_id)}><AlertTriangle className="mr-1 size-3" />警告记录</Button>{member.status === "kicked" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "unban")}>解封</Button> : member.status === "restricted" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unmute")}>解除禁言</Button> : member.status === "member" ? <><Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "mute")}>禁言</Button><Button size="sm" variant="destructive" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "ban")}>封禁</Button></> : <span className="text-xs text-muted-foreground">不可操作</span>}</div></TableCell>
                       </TableRow>
                     )
                   })}
