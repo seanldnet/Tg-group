@@ -298,9 +298,9 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border p-3">
               <span className="mr-2 text-sm text-muted-foreground">已选 {selectedUserIDs.length} 位（最多 50 位）</span>
               <Button size="sm" variant="outline" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("mute")}>批量禁言</Button>
-              <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unmute")}>批量解除禁言</Button>
-              <Button size="sm" variant="destructive" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("ban")}>批量封禁</Button>
-              <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unban")}>批量解封</Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unmute")}>批量解除禁言</Button>
+              <Button size="sm" variant="destructive" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("ban")}>批量封禁</Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unban")}>批量解封</Button>
             </div>
             {(loading || (refreshing && items.length === 0)) ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载群成员...</p>
@@ -350,7 +350,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                         <TableCell className="text-xs text-muted-foreground">{memberPermissions.length ? memberPermissions.join(" · ") : "—"}</TableCell>
                         <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.joined_at)}</TableCell>
                         <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.last_seen_at)}</TableCell>
-                        <TableCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void openWarnings(member.telegram_user_id)}><AlertTriangle className="mr-1 size-3" />警告记录</Button>{member.status === "kicked" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "unban")}>解封</Button> : member.status === "restricted" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unmute")}>解除禁言</Button> : member.status === "member" ? <><Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "mute")}>禁言</Button><Button size="sm" variant="destructive" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "ban")}>封禁</Button></> : <span className="text-xs text-muted-foreground">不可操作</span>}</div></TableCell>
+                        <TableCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void openWarnings(member.telegram_user_id)}><AlertTriangle className="mr-1 size-3" />警告记录</Button>{member.status === "kicked" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "unban")}>解封</Button> : member.status === "restricted" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "unmute")}>解除禁言</Button> : member.status === "member" ? <><Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "mute")}>禁言</Button><Button size="sm" variant="destructive" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "ban")}>封禁</Button></> : <span className="text-xs text-muted-foreground">不可操作</span>}</div></TableCell>
                       </TableRow>
                     )
                   })}
@@ -394,7 +394,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                       <p className="mt-1 break-words text-xs text-muted-foreground">{execution.detail || "—"}</p>
                       <time className="text-xs text-muted-foreground">{formatDate(execution.updated_at)}</time>
                     </div>
-                    {execution.status === "failed" && <Button size="sm" variant="outline" disabled={warningBusy || !permissions?.can_restrict_members} onClick={() => void retryEscalation(execution)}>重试处罚</Button>}
+                    {execution.status === "failed" && <Button size="sm" variant="outline" disabled={warningBusy || !canManageMembers} onClick={() => void retryEscalation(execution)}>重试处罚</Button>}
                   </div>
                 ))}
                 {escalationTotal > 0 && (
