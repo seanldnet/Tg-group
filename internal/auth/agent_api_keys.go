@@ -22,7 +22,6 @@ var (
 
 var allowedAgentAPIKeyScopes = map[string]struct{}{
 	"profile:read": {},
-	"customers:read": {},
 	"team:read": {},
 }
 
