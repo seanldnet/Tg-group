@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 	"unicode/utf16"
+	_ "time/tzdata"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -225,7 +226,7 @@ func (s *Service) CreateScheduledTask(ctx context.Context, tenantID, botID, acto
 	}
 	defer tx.Rollback(ctx)
 	item, err := scanScheduledTask(tx.QueryRow(ctx, `INSERT INTO telegram_bot_scheduled_tasks(tenant_id,bot_id,group_id,task_type,title,message,schedule_type,scheduled_at,local_time,timezone,weekdays,status,next_run_at,created_by)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,NULLIF($9,'')::time,$10,$11,'active',$12,$13) RETURNING `+scheduledTaskColumns,
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,NULLIF($9::text,'')::time,$10,$11,'active',$12,$13) RETURNING `+scheduledTaskColumns,
 		tenantID, botID, input.GroupID, input.TaskType, input.Title, input.Message, input.ScheduleType, runAt, input.LocalTime, input.Timezone, weekdays, next, actorID))
 	if err != nil {
 		return ScheduledTask{}, fmt.Errorf("create Bot scheduled task: %w", err)
