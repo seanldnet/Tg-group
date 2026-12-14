@@ -175,7 +175,7 @@ func (s *Service) verifyScheduledTaskTarget(ctx context.Context, tenantID, botID
 	return nil
 }
 
-const scheduledTaskColumns = "id::text,bot_id::text,group_id::text,task_type,title,message,schedule_type,scheduled_at,COALESCE(local_time::text,''),timezone,weekdays,status,retry_count,next_run_at,last_run_at,created_at,updated_at"
+const scheduledTaskColumns = "id::text,bot_id::text,group_id::text,task_type,title,message,schedule_type,scheduled_at,COALESCE(to_char(local_time,'HH24:MI'),''),timezone,weekdays,status,retry_count,next_run_at,last_run_at,created_at,updated_at"
 
 func scanScheduledTask(row pgx.Row) (ScheduledTask, error) {
 	var item ScheduledTask
