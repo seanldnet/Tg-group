@@ -52,7 +52,7 @@ import PlanCatalogPage from "@/pages/PlanCatalogPage"
 import OrdersPage from "@/pages/OrdersPage"
 import LicensesPage from "@/pages/LicensesPage"
 import NotFoundPage from "@/pages/NotFoundPage"
-import UnderDevelopmentPage from "@/pages/UnderDevelopmentPage"
+import AdminAISettingsPage from "@/pages/AdminAISettingsPage"
 import AdminFinancePage from "@/pages/AdminFinancePage"
 import TenantAuditPage from "@/pages/TenantAuditPage"
 import AdminAuditPage from "@/pages/AdminAuditPage"
@@ -427,7 +427,7 @@ export default function App() {
       "/dashboard/admin/licenses": "全站授权｜TG-Group",
       "/dashboard/admin/finance": "平台财务｜TG-Group",
       "/dashboard/admin/audit": "平台审计｜TG-Group",
-      "/dashboard/admin/ai": "平台 AI 服务配置｜TG-Group",
+      "/dashboard/admin/ai": "租户 AI 服务配置｜TG-Group",
       "/dashboard/payments": "USDT 充值与支付｜TG-Group",
       "/dashboard/plans": "套餐目录｜TG-Group",
       "/dashboard/orders": "订单管理｜TG-Group",
@@ -496,7 +496,7 @@ export default function App() {
   else if (pathname === "/dashboard/bots") page = <BotsPage />
   else if (pathname === "/dashboard/bot-sponsors") page = <BotSponsorsPage />
   else if (pathname === "/dashboard/ai") page = <AIOverviewPage />
-  else if (pathname === "/dashboard/admin/ai") page = <UnderDevelopmentPage pathname={pathname} />
+  else if (pathname === "/dashboard/admin/ai") page = <AdminAISettingsPage />
   else if (pathname === "/dashboard/tasks") page = <ScheduledTasksPage />
   else if (pathname === "/dashboard/agents/commissions") page = <CommissionsPage />
   else if (pathname === "/dashboard/agents/api-keys") page = <AgentAPIKeysPage />

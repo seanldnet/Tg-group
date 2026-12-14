@@ -1151,3 +1151,9 @@ export function listBotScheduledTaskRuns(botID:string,taskID:string,limit=20,off
   const params=new URLSearchParams({limit:String(limit),offset:String(offset)})
   return request<{items:BotScheduledTaskRun[];total:number;limit:number;offset:number}>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks/${encodeURIComponent(taskID)}/runs?${params.toString()}`,{headers:authenticatedHeaders()})
 }
+
+export type TenantAIConfig = {provider:string;model:string;enabled:boolean;key_configured:boolean;updated_at:string|null}
+export type TenantAIProvider = {id:string;name:string;base_url:string}
+export function getTenantAIConfig(){return request<{config:TenantAIConfig;providers:TenantAIProvider[]}>("/api/v1/admin/ai",{headers:authenticatedHeaders()})}
+export function saveTenantAIConfig(input:{provider:string;model:string;api_key?:string;enabled:boolean}){return request<TenantAIConfig>("/api/v1/admin/ai",{method:"PUT",headers:authenticatedHeaders(),body:JSON.stringify(input)})}
+export function listTenantAIModels(){return request<{items:BotAIModel[]}>("/api/v1/admin/ai/models",{headers:authenticatedHeaders()})}
