@@ -1610,3 +1610,12 @@
 - 修复 create/rotate 审计 SQL 的参数显式类型转换；第二轮 run 49250116152 又发现轮换审计中的 replaced_by/prefix 参数同样需要 text cast，继续修复。
 - 最终 run 49250317588：Frontend typecheck/build success；Go test success（包含 PostgreSQL agent API key lifecycle 集成测试）；go vet success。PR head 为 449736859147d42e83d85f9db8e5df0c8e559e45。
 - PR #24 目前实现创建、列表、原子轮换、撤销与审计；外部 Bearer 认证、scope enforcement、客户/授权 API 端点和调用日志仍未实现，必须继续保持待完成状态。
+
+
+## 2026-12-14：PR #24 合并后主分支发布验证与代理外部 API 第二阶段
+
+- PR #24 squash merge commit：c2cbde68d2f42b8f089316fa33d1f8b60b0e4d02。
+- 主分支 CI run 49250743521 success：Frontend build、Go test、Go vet 全部通过。
+- Docker 发布 run 49250743474 success：API 与 Web 镜像 Build and push 均成功，工作流目标 linux/amd64 与 linux/arm64，标签 latest 与 commit SHA；镜像对应 c2cbde68d2f42b8f089316fa33d1f8b60b0e4d02。
+- 新分支 feature/agent-api-authentication 正在补齐外部 API Key Bearer 认证、profile/team scope enforcement、每分钟 60 次限流和调用记录查询；新增 migration 000029_agent_api_key_usage。
+- 当前第二阶段尚未由 CI 验证，不能将外部端点标为正式发布；待 PR #25 全部 checks 通过后再合并并触发新镜像发布。
