@@ -100,7 +100,7 @@ func insertAgentAPIKey(ctx context.Context, tx pgx.Tx, userID, tenantID, name, p
 }
 
 func writeAgentAPIKeyAudit(ctx context.Context, tx pgx.Tx, tenantID,userID,action,keyID,prefix string,scopes []string) error {
-	_,err:=tx.Exec(ctx,"INSERT INTO audit_logs(tenant_id,actor_user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,$3,'agent_api_key',$4,jsonb_build_object('prefix',$5,'scopes',$6::text[]))",tenantID,userID,action,keyID,prefix,scopes)
+	_,err:=tx.Exec(ctx,"INSERT INTO audit_logs(tenant_id,actor_user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,$3,'agent_api_key',$4,jsonb_build_object('prefix',$5::text,'scopes',$6::text[]))",tenantID,userID,action,keyID,prefix,scopes)
 	if err!=nil{return fmt.Errorf("write agent API key audit: %w",err)}
 	return nil
 }
