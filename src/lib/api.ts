@@ -347,6 +347,48 @@ export function getAgentAccount() {
   })
 }
 
+export type AgentAPIKey = {
+  id: string
+  name: string
+  prefix: string
+  scopes: string[]
+  status: "active" | "revoked"
+  created_at: string
+  last_used_at: string | null
+  expires_at: string | null
+  revoked_at: string | null
+}
+
+export type CreatedAgentAPIKey = AgentAPIKey & { secret: string }
+
+export function listAgentAPIKeys() {
+  return request<{ items: AgentAPIKey[] }>("/api/v1/account/agent/api-keys", {
+    headers: authenticatedHeaders(),
+  })
+}
+
+export function createAgentAPIKey(input: { name: string; scopes: string[] }) {
+  return request<CreatedAgentAPIKey>("/api/v1/account/agent/api-keys", {
+    method: "POST",
+    headers: authenticatedHeaders(),
+    body: JSON.stringify(input),
+  })
+}
+
+export function revokeAgentAPIKey(keyID: string) {
+  return request<void>(`/api/v1/account/agent/api-keys/${encodeURIComponent(keyID)}`, {
+    method: "DELETE",
+    headers: authenticatedHeaders(),
+  })
+}
+
+export function rotateAgentAPIKey(keyID: string) {
+  return request<CreatedAgentAPIKey>(`/api/v1/account/agent/api-keys/${encodeURIComponent(keyID)}/rotate`, {
+    method: "POST",
+    headers: authenticatedHeaders(),
+  })
+}
+
 export function listAdminAgentLevels() {
   return request<{ items: AgentLevel[] }>("/api/v1/admin/agent-levels", {
     headers: authenticatedHeaders(),

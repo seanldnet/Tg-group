@@ -1,62 +1,58 @@
+import { useCallback, useEffect, useState } from "react"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { KeyRound, LockKeyhole, ScrollText, ShieldCheck } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { KeyRound, LockKeyhole, RefreshCw, ShieldCheck, Trash2, Copy, ScrollText } from "lucide-react"
+import { createAgentAPIKey, listAgentAPIKeys, revokeAgentAPIKey, rotateAgentAPIKey, type AgentAPIKey, type CreatedAgentAPIKey } from "@/lib/api"
 
 const scopes = [
-  ["授权开通", "在代理自身权限范围内为客户开通授权。"],
-  ["授权变更", "仅允许执行明确授权的变更操作，并保留审计记录。"],
-  ["授权查询", "查询当前代理有权访问的授权状态和期限。"],
-  ["用户查询", "查询代理自身客户，不允许枚举其他租户用户。"],
-  ["下级查询", "只读取允许访问的直属下级，不提供跨层级枚举。"],
+  { value: "profile:read", title: "代理资料查询", description: "读取当前代理账号和等级信息。" },
+  { value: "customers:read", title: "客户查询", description: "查询当前代理自身客户，不允许枚举其他租户用户。" },
+  { value: "team:read", title: "直属下级查询", description: "只读取允许访问的直属下级，不提供跨层级枚举。" },
+  { value: "licenses:read", title: "授权查询", description: "查询当前代理有权访问的授权状态和期限。" },
+  { value: "licenses:write", title: "授权变更", description: "授权变更 scope 已登记；对应外部业务 API 尚未开放。" },
 ]
-
+function dateLabel(value: string | null) {
+  if (!value) return "从未使用"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "时间未知" : date.toLocaleString()
+}
 export default function AgentAPIKeysPage() {
-  return (
-    <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
-      <div className="space-y-2">
-        <div className="flex flex-wrap gap-2"><Badge variant="secondary">业务管理</Badge><Badge variant="outline">安全设计</Badge><Badge variant="outline">API 尚未开放</Badge></div>
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">代理 API 密钥</h1>
-        <p className="max-w-3xl text-sm leading-6 text-muted-foreground">管理代理专用 API 凭据、最小权限范围和调用审计。此页面不会生成演示密钥，也不会将本地随机字符串误报为有效凭据。</p>
-      </div>
-
-      <Card className="border-amber-600/25 bg-amber-500/[0.035] shadow-none">
-        <CardHeader>
-          <div className="flex items-center gap-2"><LockKeyhole className="size-5 text-amber-600"/><CardTitle className="text-base">密钥管理暂未开放</CardTitle></div>
-          <CardDescription className="leading-6">服务端密钥摘要存储、创建时一次性明文展示、轮换、撤销、scope 校验和调用审计尚未形成完整闭环。相关 API 完成前，创建和轮换入口保持关闭。</CardDescription>
-        </CardHeader>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_0.9fr]">
-        <Card>
-          <CardHeader><div className="flex items-center gap-2"><KeyRound className="size-5 text-primary"/><CardTitle className="text-base">密钥生命周期</CardTitle></div><CardDescription>正式开放后，每个步骤都由服务端执行并写入审计。</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
-            {[
-              ["创建", "服务端生成高强度随机凭据，仅在创建成功时展示一次明文。"],
-              ["存储", "仅保存不可逆摘要和必要的前缀/元数据，不保存可还原的密钥明文。"],
-              ["轮换", "新密钥确认生效后撤销旧密钥，避免长期并存造成权限扩大。"],
-              ["撤销", "撤销后立即拒绝后续请求，并保留撤销时间和操作者。"],
-            ].map(([title,description],index)=><div key={title} className="flex gap-3"><div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">{index+1}</div><div><p className="text-sm font-medium">{title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p></div></div>)}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader><div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/><CardTitle className="text-base">允许的权限范围</CardTitle></div><CardDescription>以下为产品权限边界，不代表接口当前已可调用。</CardDescription></CardHeader>
-          <CardContent className="space-y-3">
-            {scopes.map(([title,description])=><div key={title} className="rounded-lg border p-3"><p className="text-sm font-medium">{title}</p><p className="mt-1 text-xs leading-5 text-muted-foreground">{description}</p></div>)}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader><div className="flex items-center gap-2"><ScrollText className="size-5"/><CardTitle className="text-base">密钥与调用记录</CardTitle></div><CardDescription>真实密钥 API 接入后，将在此展示密钥前缀、权限范围、状态、最近调用时间和分页调用日志。</CardDescription></CardHeader>
-        <CardContent>
-          <div className="rounded-lg border border-dashed p-10 text-center">
-            <KeyRound className="mx-auto mb-3 size-8 text-muted-foreground"/>
-            <p className="font-medium">尚无可展示的密钥记录</p>
-            <p className="mt-1 text-xs text-muted-foreground">接口未接入，不代表账户当前没有密钥；此页面不会伪造密钥或调用日志。</p>
-          </div>
-        </CardContent>
-      </Card>
-    </main>
-  )
+  const [items,setItems]=useState<AgentAPIKey[]>([])
+  const [loading,setLoading]=useState(true)
+  const [saving,setSaving]=useState(false)
+  const [error,setError]=useState("")
+  const [name,setName]=useState("")
+  const [selectedScopes,setSelectedScopes]=useState<string[]>(["profile:read","team:read"])
+  const [revealed,setRevealed]=useState<CreatedAgentAPIKey|null>(null)
+  const load=useCallback(async()=>{setLoading(true);setError("");try{const result=await listAgentAPIKeys();setItems(result.items)}catch(err){setError(err instanceof Error?err.message:"读取 API 密钥失败")}finally{setLoading(false)}},[])
+  useEffect(()=>{void load()},[load])
+  function toggleScope(scope:string){setSelectedScopes(current=>current.includes(scope)?current.filter(item=>item!==scope):[...current,scope])}
+  async function handleCreate(){if(name.trim().length<2||selectedScopes.length===0){setError("请输入至少 2 个字符的名称，并选择至少一个权限范围。");return}setSaving(true);setError("");try{const created=await createAgentAPIKey({name:name.trim(),scopes:selectedScopes});setRevealed(created);setName("");await load()}catch(err){setError(err instanceof Error?err.message:"创建 API 密钥失败")}finally{setSaving(false)}}
+  async function handleRotate(item:AgentAPIKey){if(!window.confirm(`确定轮换“${item.name}”吗？旧密钥会在同一事务中立即撤销。`))return;setError("");try{setRevealed(await rotateAgentAPIKey(item.id));await load()}catch(err){setError(err instanceof Error?err.message:"轮换 API 密钥失败")}}
+  async function handleRevoke(item:AgentAPIKey){if(!window.confirm(`确定撤销“${item.name}”吗？撤销后无法恢复。`))return;setError("");try{await revokeAgentAPIKey(item.id);if(revealed?.id===item.id)setRevealed(null);await load()}catch(err){setError(err instanceof Error?err.message:"撤销 API 密钥失败")}}
+  async function copySecret(){if(!revealed)return;try{await navigator.clipboard.writeText(revealed.secret)}catch{setError("复制失败，请手动复制一次性密钥。")}}
+  return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
+    <div className="space-y-2"><div className="flex flex-wrap gap-2"><Badge variant="secondary">业务管理</Badge><Badge variant="outline">服务端密钥管理</Badge><Badge variant="outline">最小权限</Badge></div><h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">代理 API 密钥</h1><p className="max-w-3xl text-sm leading-6 text-muted-foreground">代理凭据已接入服务端创建、摘要存储、列表、轮换与撤销。明文仅在创建或轮换成功时展示一次；外部业务 API 与调用日志仍需后续接入。</p></div>
+    {error&&<Card className="border-destructive/40"><CardContent className="p-4 text-sm text-destructive">{error}</CardContent></Card>}
+    {revealed&&<Card className="border-primary/40"><CardHeader><CardTitle className="text-base">请立即保存新密钥</CardTitle><CardDescription>此明文只展示这一次。离开页面后无法再次读取，只能轮换生成新密钥。</CardDescription></CardHeader><CardContent className="flex flex-col gap-2 sm:flex-row"><Input readOnly value={revealed.secret} aria-label="一次性 API 密钥"/><Button type="button" variant="outline" onClick={()=>void copySecret()}><Copy className="mr-2 size-4"/>复制密钥</Button><Button type="button" variant="ghost" onClick={()=>setRevealed(null)}>我已保存</Button></CardContent></Card>}
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card><CardHeader><div className="flex items-center gap-2"><KeyRound className="size-5 text-primary"/><CardTitle className="text-base">创建 API 密钥</CardTitle></div><CardDescription>服务端生成高强度随机凭据；只保存 SHA-256 摘要，不保存明文。</CardDescription></CardHeader><CardContent className="space-y-4">
+        <div className="space-y-2"><Label htmlFor="agent-api-key-name">密钥名称</Label><Input id="agent-api-key-name" value={name} onChange={event=>setName(event.target.value)} maxLength={80} placeholder="例如：自有 CRM 集成"/></div>
+        <div className="space-y-3"><Label>权限范围</Label>{scopes.map(scope=><button type="button" key={scope.value} onClick={()=>toggleScope(scope.value)} className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors ${selectedScopes.includes(scope.value)?"border-primary bg-primary/5":"hover:bg-muted/50"}`}><span className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded border text-[10px] ${selectedScopes.includes(scope.value)?"border-primary bg-primary text-primary-foreground":"border-muted-foreground"}`}>{selectedScopes.includes(scope.value)?"✓":""}</span><span className="min-w-0"><span className="block text-sm font-medium">{scope.title}</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">{scope.description}</span><code className="mt-1 block text-[11px] text-muted-foreground">{scope.value}</code></span></button>)}</div>
+        <Button onClick={()=>void handleCreate()} disabled={saving||loading||selectedScopes.length===0||name.trim().length<2}><KeyRound className="mr-2 size-4"/>{saving?"正在创建…":"创建并显示一次性密钥"}</Button>
+      </CardContent></Card>
+      <Card><CardHeader><div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/><CardTitle className="text-base">密钥安全策略</CardTitle></div><CardDescription>生命周期在服务端执行，不依赖浏览器本地草稿。</CardDescription></CardHeader><CardContent className="space-y-3 text-sm">
+        <div className="rounded-lg border p-3"><p className="font-medium">摘要存储</p><p className="mt-1 text-xs leading-5 text-muted-foreground">数据库只保存 SHA-256 摘要和短前缀，无法从数据库还原密钥。</p></div>
+        <div className="rounded-lg border p-3"><p className="font-medium">原子轮换</p><p className="mt-1 text-xs leading-5 text-muted-foreground">新密钥创建与旧密钥撤销在同一事务提交。</p></div>
+        <div className="rounded-lg border p-3"><p className="font-medium">代理身份约束</p><p className="mt-1 text-xs leading-5 text-muted-foreground">只有有效代理可以创建、列出和管理自己的密钥；跨用户访问由服务端归属条件拒绝。</p></div>
+        <div className="rounded-lg border p-3"><p className="font-medium">权限范围</p><p className="mt-1 text-xs leading-5 text-muted-foreground">创建时由服务端白名单校验 scope。未开放的外部业务接口不会因持有密钥而自动获得访问能力。</p></div>
+      </CardContent></Card>
+    </div>
+    <Card><CardHeader><div className="flex items-center justify-between gap-3"><div><div className="flex items-center gap-2"><ScrollText className="size-5"/><CardTitle className="text-base">密钥记录</CardTitle></div><CardDescription>仅展示前缀、权限、状态和使用时间，不会再次返回密钥明文。</CardDescription></div><Button type="button" variant="outline" size="sm" onClick={()=>void load()} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading?"animate-spin":""}`}/>刷新</Button></div></CardHeader><CardContent className="space-y-3">
+      {loading?<p className="py-8 text-center text-sm text-muted-foreground">正在读取密钥记录…</p>:items.length===0?<div className="rounded-lg border border-dashed p-10 text-center"><LockKeyhole className="mx-auto mb-3 size-8 text-muted-foreground"/><p className="font-medium">尚无 API 密钥</p><p className="mt-1 text-xs text-muted-foreground">创建后将显示密钥前缀和授权范围。</p></div>:items.map(item=><div key={item.id} className="flex flex-col gap-3 rounded-lg border p-4 lg:flex-row lg:items-center lg:justify-between"><div className="min-w-0 space-y-2"><div className="flex flex-wrap items-center gap-2"><span className="font-medium">{item.name}</span><Badge variant={item.status==="active"?"default":"secondary"}>{item.status==="active"?"有效":"已撤销"}</Badge><code className="text-xs text-muted-foreground">{item.prefix}…</code></div><div className="flex flex-wrap gap-1">{item.scopes.map(scope=><Badge key={scope} variant="outline">{scope}</Badge>)}</div><p className="text-xs text-muted-foreground">创建：{dateLabel(item.created_at)} · 最近使用：{dateLabel(item.last_used_at)}{item.revoked_at?` · 撤销：${dateLabel(item.revoked_at)}`:""}</p></div>{item.status==="active"&&<div className="flex shrink-0 gap-2"><Button type="button" size="sm" variant="outline" onClick={()=>void handleRotate(item)}><RefreshCw className="mr-2 size-4"/>轮换</Button><Button type="button" size="sm" variant="destructive" onClick={()=>void handleRevoke(item)}><Trash2 className="mr-2 size-4"/>撤销</Button></div>}</div>)}
+    </CardContent></Card>
+  </main>
 }
