@@ -3,6 +3,7 @@ package bots
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -52,7 +53,7 @@ func TestScheduledTaskCRUDPostgres(t *testing.T) {
 	items,err:=service.ListScheduledTasks(ctx,owner.User.TenantID,bot.ID,"")
 	if err!=nil||len(items)!=2{t.Fatalf("owner task list = %d items, err=%v",len(items),err)}
 	otherItems,err:=service.ListScheduledTasks(ctx,other.User.TenantID,bot.ID,"")
-	if err!=nil||len(otherItems)!=0{t.Fatalf("cross-tenant task list = %d items, err=%v",len(otherItems),err)}
+	if len(otherItems)!=0||!errors.Is(err,ErrNotFound){t.Fatalf("cross-tenant task list = %d items, err=%v",len(otherItems),err)}
 	if err:=service.SetScheduledTaskStatus(ctx,owner.User.TenantID,bot.ID,weekly.ID,owner.User.ID,"paused");err!=nil{t.Fatalf("pause task: %v",err)}
 	if err:=service.SetScheduledTaskStatus(ctx,owner.User.TenantID,bot.ID,weekly.ID,owner.User.ID,"active");err!=nil{t.Fatalf("resume task: %v",err)}
 	if err:=service.DeleteScheduledTask(ctx,owner.User.TenantID,bot.ID,once.ID,owner.User.ID);err!=nil{t.Fatalf("delete task: %v",err)}
