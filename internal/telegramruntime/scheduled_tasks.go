@@ -66,7 +66,7 @@ func (p *Poller) executeScheduledTask(ctx context.Context,bot managedBot,token s
 	}
 	var sent struct{MessageID int64 `json:"message_id"`}
 	err=p.callTelegram(ctx,token,"sendMessage",map[string]any{"chat_id":chatID,"text":item.message},&sent)
-	if err!=nil{p.finishScheduledTaskFailure(ctx,item,scheduledFor,attempt,runID,err);return}
+	if err!=nil{p.finishScheduledTaskFailure(ctx,item,scheduledFor,attempt,runID,sanitizeScheduledTaskError(err,token));return}
 	p.finishScheduledTaskSuccess(ctx,item,scheduledFor,runID,sent.MessageID)
 }
 
