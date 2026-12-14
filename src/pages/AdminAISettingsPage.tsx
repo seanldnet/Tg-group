@@ -76,7 +76,7 @@ export default function AdminAISettingsPage(){
       </CardContent></Card>
       <Card><CardHeader><div className="flex items-center gap-2"><ShieldCheck className="size-5 text-primary"/><CardTitle className="text-base">安全与适用范围</CardTitle></div><CardDescription>密钥管理与运行时使用范围分开控制。</CardDescription></CardHeader><CardContent className="space-y-3 text-sm">
         <div className="rounded-lg border p-3"><p className="font-medium">加密保存</p><p className="mt-1 text-xs leading-5 text-muted-foreground">服务端使用 AEAD 加密，租户 ID 作为附加认证数据；API 响应不包含密钥明文。</p></div>
-        <div className="rounded-lg border p-3"><p className="font-medium">权限控制</p><p className="mt-1 text-xs leading-5 text-muted-foreground">仅 role=admin 的当前租户管理员可读取、修改和验证服务商配置。</p></div>
+        <div className="rounded-lg border p-3"><p className="font-medium">权限控制</p><p className="mt-1 text-xs leading-5 text-muted-foreground">仅当前租户 owner/admin 可读取、修改和验证服务商配置。</p></div>
         <div className="rounded-lg border p-3"><p className="font-medium">Bot 隔离</p><p className="mt-1 text-xs leading-5 text-muted-foreground">现有 Bot 独立配置优先保留；本页的租户级配置不会覆盖已经单独配置的 Bot。</p></div>
         <div className="rounded-lg border p-3"><p className="font-medium">配置更新时间</p><p className="mt-1 text-xs text-muted-foreground">{dateLabel(config?.updated_at??null)}</p></div>
         <div className="rounded-lg border p-3"><div className="flex items-center gap-2"><KeyRound className="size-4"/><p className="font-medium">当前密钥</p></div><p className="mt-1 text-xs leading-5 text-muted-foreground">{config?.key_configured?"密钥已保存且不会回显。":"尚未配置密钥。"}</p></div>
