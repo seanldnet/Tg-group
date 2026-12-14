@@ -1618,4 +1618,6 @@
 - 主分支 CI run 49250743521 success：Frontend build、Go test、Go vet 全部通过。
 - Docker 发布 run 49250743474 success：API 与 Web 镜像 Build and push 均成功，工作流目标 linux/amd64 与 linux/arm64，标签 latest 与 commit SHA；镜像对应 c2cbde68d2f42b8f089316fa33d1f8b60b0e4d02。
 - 新分支 feature/agent-api-authentication 正在补齐外部 API Key Bearer 认证、profile/team scope enforcement、每分钟 60 次限流和调用记录查询；新增 migration 000029_agent_api_key_usage。
-- 当前第二阶段尚未由 CI 验证，不能将外部端点标为正式发布；待 PR #25 全部 checks 通过后再合并并触发新镜像发布。
+- PR #25 CI run 49251475018 全部通过（Go/PostgreSQL 集成测试、go vet、前端构建）；PR #25 squash merge commit：35192c6a468283a6f8b12fc060868df5cb863dbd。
+- 合并后 main CI run 49251710421 success；Docker run 49251710473 success，API 与 Web 的 Build and push 步骤均成功，目标平台 linux/amd64 与 linux/arm64，标签 latest 与 commit SHA。
+- 镜像对应提交 35192c6a468283a6f8b12fc060868df5cb863dbd；生产服务器拉取/部署及目标 PostgreSQL 迁移 000028/000029 的生产验收仍待执行。
