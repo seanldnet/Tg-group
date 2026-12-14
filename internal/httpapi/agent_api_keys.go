@@ -53,6 +53,7 @@ func (h *Handler) rotateAgentAPIKey(w http.ResponseWriter,r *http.Request) {
 	created,err:=h.auth.RotateAgentAPIKey(r.Context(),user.ID,user.TenantID,r.PathValue("keyID"))
 	switch {
 	case errors.Is(err,auth.ErrAgentAPIKeyNotFound): writeError(w,http.StatusNotFound,"API 密钥不存在或已撤销")
+	case errors.Is(err,auth.ErrAgentAPIKeyAccessDenied): writeError(w,http.StatusForbidden,"仅有效代理账号可以轮换 API 密钥")
 	case err!=nil: h.logger.Error("rotate agent API key","error",err);writeError(w,http.StatusInternalServerError,"轮换 API 密钥失败")
 	default: writeJSON(w,http.StatusOK,created)
 	}
