@@ -3,7 +3,6 @@ package telegramruntime
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -91,9 +90,7 @@ func (p *Poller) finishScheduledTaskFailure(ctx context.Context,item dueSchedule
 	defer tx.Rollback(ctx)
 	if _,err:=tx.Exec(ctx,"UPDATE telegram_bot_scheduled_task_runs SET status='failed',error_message=$2,completed_at=now() WHERE id=$1 AND status='sending'",runID,message);err!=nil{p.logger.Error("record scheduled task failure","task_id",item.id,"error",err);return}
 	if attempt<3{
-		delay:=time.Minute
-		if attempt==2{delay=5*time.Minute}
-		_,err=tx.Exec(ctx,"UPDATE telegram_bot_scheduled_tasks SET retry_count=$2,retry_scheduled_for=$3,next_run_at=now()+$4::interval,lease_until=NULL,updated_at=now() WHERE id=$1",item.id,attempt,scheduledFor,delay.String())
+		_,err=tx.Exec(ctx,"UPDATE telegram_bot_scheduled_tasks SET retry_count=$2,retry_scheduled_for=$3,next_run_at=now()+CASE WHEN $2=1 THEN interval '1 minute' ELSE interval '5 minutes' END,lease_until=NULL,updated_at=now() WHERE id=$1",item.id,attempt,scheduledFor)
 	}else if item.scheduleType=="once"{
 		_,err=tx.Exec(ctx,"UPDATE telegram_bot_scheduled_tasks SET status='failed',next_run_at=NULL,last_run_at=now(),retry_count=0,retry_scheduled_for=NULL,lease_until=NULL,updated_at=now() WHERE id=$1",item.id)
 	}else{
@@ -127,5 +124,3 @@ func int16sToInts(values []int16)[]int{result:=make([]int,len(values));for i,val
 
 func sanitizeScheduledTaskError(err error,token string)error{if err==nil{return nil};message:=strings.ReplaceAll(err.Error(),token,"[redacted]");message=strings.ReplaceAll(message,url.PathEscape(token),"[redacted]");return errors.New(message)}
 
-var _ = fmt.Sprintf
-var _ = strings.TrimSpace
