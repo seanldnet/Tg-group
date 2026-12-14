@@ -41,7 +41,7 @@ func (s *Service) GetTenantAIConfig(ctx context.Context,tenantID string)(TenantA
 
 func (s *Service) SaveTenantAIConfig(ctx context.Context,tenantID,actorID string,input TenantAIConfigInput)(TenantAIConfig,error){
 	provider,ok:=aiProviderByID(input.Provider)
-	if !ok||(input.Enabled&&strings.TrimSpace(input.Model)=="")||len(input.Model)>160||strings.TrimSpace(input.Model)!=input.Model||strings.ContainsAny(input.Model,"\r\n")||len(input.APIKey)>4096||strings.TrimSpace(input.APIKey)!=input.APIKey{
+	if !ok||(input.Enabled&&strings.TrimSpace(input.Model)=="")||len(input.Model)>160||strings.TrimSpace(input.Model)!=input.Model||strings.ContainsAny(input.Model,"\r\n")||len(input.APIKey)>4096||strings.TrimSpace(input.APIKey)!=input.APIKey||strings.ContainsAny(input.APIKey,"\\r\\n"){
 		return TenantAIConfig{},ErrInvalidAIConfig
 	}
 	var oldProvider string
@@ -72,7 +72,7 @@ func (s *Service) SaveTenantAIConfig(ctx context.Context,tenantID,actorID string
 func (s *Service) ListTenantAIModels(ctx context.Context,tenantID string)([]AIModel,error){
 	var providerID string
 	var ciphertext,nonce []byte
-	err:=s.pool.QueryRow(ctx,"SELECT provider,api_key_ciphertext,api_key_nonce FROM tenant_ai_configs WHERE tenant_id=$1 AND enabled=true",tenantID).Scan(&providerID,&ciphertext,&nonce)
+	err:=s.pool.QueryRow(ctx,"SELECT provider,api_key_ciphertext,api_key_nonce FROM tenant_ai_configs WHERE tenant_id=$1",tenantID).Scan(&providerID,&ciphertext,&nonce)
 	if errors.Is(err,pgx.ErrNoRows){return nil,ErrAIConfigNotFound}
 	if err!=nil{return nil,fmt.Errorf("load tenant AI provider: %w",err)}
 	provider,ok:=aiProviderByID(providerID);if !ok{return nil,ErrInvalidAIConfig}
