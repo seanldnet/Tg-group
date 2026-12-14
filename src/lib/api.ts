@@ -1118,3 +1118,35 @@ export function deleteBotSponsor(botID:string,sponsorID:string){return request<v
 
 export type BotSponsorDelivery = { id:string; group_id:string; group_title:string; trigger_type:"schedule"|"join"|"idle"; status:"pending"|"succeeded"|"failed"|"skipped"; telegram_message_id:number|null; error_message:string; created_at:string; completed_at:string|null }
 export function listBotSponsorDeliveries(botID:string,sponsorID:string,limit=20,offset=0){const params=new URLSearchParams({limit:String(limit),offset:String(offset)});return request<{items:BotSponsorDelivery[];total:number;limit:number;offset:number}>(`/api/v1/bots/${encodeURIComponent(botID)}/sponsors/${encodeURIComponent(sponsorID)}/deliveries?${params.toString()}`,{headers:authenticatedHeaders()})}
+
+
+export type BotScheduledTask = {
+  id:string; bot_id:string; group_id:string; task_type:"announcement"|"reminder"|"message"; title:string; message:string;
+  schedule_type:"once"|"daily"|"weekly"; run_at:string|null; local_time:string; timezone:string; weekdays:number[];
+  status:"active"|"paused"|"completed"|"failed"; retry_count:number; next_run_at:string|null; last_run_at:string|null; created_at:string; updated_at:string
+}
+export type BotScheduledTaskInput = {
+  group_id:string; task_type:"announcement"|"reminder"|"message"; title:string; message:string;
+  schedule_type:"once"|"daily"|"weekly"; run_at:string; local_time:string; timezone:string; weekdays:number[]
+}
+export type BotScheduledTaskRun = {
+  id:number; task_id:string; scheduled_for:string; attempt:number; status:"sending"|"succeeded"|"failed"|"unknown";
+  telegram_message_id:number|null; error_message:string; started_at:string; completed_at:string|null
+}
+export function listBotScheduledTasks(botID:string,status=""){
+  const params=new URLSearchParams();if(status)params.set("status",status)
+  return request<{items:BotScheduledTask[]}>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks${params.size?`?${params.toString()}`:""}`,{headers:authenticatedHeaders()})
+}
+export function createBotScheduledTask(botID:string,input:BotScheduledTaskInput){
+  return request<BotScheduledTask>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks`,{method:"POST",headers:authenticatedHeaders(),body:JSON.stringify(input)})
+}
+export function setBotScheduledTaskStatus(botID:string,taskID:string,status:"active"|"paused"){
+  return request<void>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks/${encodeURIComponent(taskID)}/status`,{method:"PATCH",headers:authenticatedHeaders(),body:JSON.stringify({status})})
+}
+export function deleteBotScheduledTask(botID:string,taskID:string){
+  return request<void>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks/${encodeURIComponent(taskID)}`,{method:"DELETE",headers:authenticatedHeaders()})
+}
+export function listBotScheduledTaskRuns(botID:string,taskID:string,limit=20,offset=0){
+  const params=new URLSearchParams({limit:String(limit),offset:String(offset)})
+  return request<{items:BotScheduledTaskRun[];total:number;limit:number;offset:number}>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks/${encodeURIComponent(taskID)}/runs?${params.toString()}`,{headers:authenticatedHeaders()})
+}
