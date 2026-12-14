@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unicode/utf16"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -69,7 +70,7 @@ func normalizeScheduledTaskInput(input ScheduledTaskInput) (ScheduledTaskInput, 
 	input.ScheduleType = strings.TrimSpace(input.ScheduleType)
 	input.Timezone = strings.TrimSpace(input.Timezone)
 	input.LocalTime = strings.TrimSpace(input.LocalTime)
-	if input.GroupID == "" || input.Title == "" || len([]rune(input.Title)) > 120 || input.Message == "" || len([]rune(input.Message)) > 4000 {
+	if input.GroupID == "" || input.Title == "" || len([]rune(input.Title)) > 120 || input.Message == "" || len([]rune(input.Message)) > 4000 || len(utf16.Encode([]rune(input.Message))) > 4096 {
 		return input, time.Time{}, nil, ErrInvalidScheduledTask
 	}
 	if input.TaskType != "announcement" && input.TaskType != "reminder" && input.TaskType != "message" {
@@ -258,7 +259,7 @@ func (s *Service) SetScheduledTaskStatus(ctx context.Context, tenantID, botID, t
 	if leaseUntil != nil && leaseUntil.After(time.Now()) {
 		return ErrScheduledTaskBusy
 	}
-	tag, err := tx.Exec(ctx, "UPDATE telegram_bot_scheduled_tasks SET status=$4,lease_until=NULL,next_run_at=CASE WHEN $4='active' AND next_run_at<now() THEN now() ELSE next_run_at END,updated_at=now() WHERE tenant_id=$1 AND bot_id=$2 AND id=$3 AND status IN ('active','paused')", tenantID, botID, taskID, status)
+	tag, err := tx.Exec(ctx, "UPDATE telegram_bot_scheduled_tasks SET status=$4,lease_until=NULL,next_run_at=CASE WHEN $4='active' AND (next_run_at IS NULL OR next_run_at<now()) THEN now() ELSE next_run_at END,retry_count=0,retry_scheduled_for=NULL,updated_at=now() WHERE tenant_id=$1 AND bot_id=$2 AND id=$3 AND status IN ('active','paused','failed')", tenantID, botID, taskID, status)
 	if err != nil {
 		return fmt.Errorf("update scheduled task status: %w", err)
 	}
