@@ -1602,3 +1602,11 @@
 - 新开分支 feature/agent-api-key-lifecycle，提交 af1819174629cdbabdd149a9a798d9ff23334494：新增 API Key migration、Go 服务层与 HTTP 管理路由、API client 和代理密钥管理页面；新增 scope 校验、一次性明文响应、摘要存储、轮换/撤销审计与测试。
 - 本分支目前仅实现密钥生命周期管理。第三方 API Bearer 认证、scope enforcement、客户/授权外部端点、调用日志仍未开放；页面已明确说明该边界。
 - 本分支测试尚未由 CI 执行；PR 创建后以 Actions 结果为准，不提前宣称测试通过。
+
+
+## 2026-12-14：代理 API 密钥 CI 问题修复与复验
+
+- PR #24 首轮 CI run 49249924178 的前端构建通过；Go 集成测试暴露审计 SQL JSON 构造参数类型推断错误（prefix 参数缺少 text cast），未将失败结果误记为通过。
+- 修复 create/rotate 审计 SQL 的参数显式类型转换；第二轮 run 49250116152 又发现轮换审计中的 replaced_by/prefix 参数同样需要 text cast，继续修复。
+- 最终 run 49250317588：Frontend typecheck/build success；Go test success（包含 PostgreSQL agent API key lifecycle 集成测试）；go vet success。PR head 为 449736859147d42e83d85f9db8e5df0c8e559e45。
+- PR #24 目前实现创建、列表、原子轮换、撤销与审计；外部 Bearer 认证、scope enforcement、客户/授权 API 端点和调用日志仍未实现，必须继续保持待完成状态。
