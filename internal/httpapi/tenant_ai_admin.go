@@ -10,7 +10,7 @@ import (
 func (h *Handler) requireTenantAdmin(w http.ResponseWriter,r *http.Request)(string,string,bool){
 	if !h.requireAuthStore(w){return "","",false}
 	user,ok:=h.currentUser(w,r);if !ok{return "","",false}
-	if user.Role!="admin"{writeError(w,http.StatusForbidden,"仅租户管理员可以管理 AI 服务配置");return "","",false}
+	if user.Role!="admin"&&user.Role!="owner"{writeError(w,http.StatusForbidden,"仅租户管理员可以管理 AI 服务配置");return "","",false}
 	return user.TenantID,user.ID,true
 }
 
