@@ -30,11 +30,11 @@ func (p *Poller) runDueScheduledTasks(ctx context.Context, bot managedBot, token
 	tx,err:=p.pool.Begin(ctx)
 	if err!=nil{p.logger.Error("begin scheduled task claim","bot_id",bot.id,"error",err);return}
 	defer tx.Rollback(ctx)
-	rows,err:=tx.Query(ctx,`SELECT id::text,group_id::text,task_type,title,message,schedule_type,timezone,COALESCE(local_time::text,''),weekdays,next_run_at,retry_count,retry_scheduled_for
+	rows,err:=tx.Query(ctx,`SELECT id::text,group_id::text,task_type,title,message,schedule_type,timezone,COALESCE(to_char(local_time,'HH24:MI'),''),weekdays,next_run_at,retry_count,retry_scheduled_for
 		FROM telegram_bot_scheduled_tasks
 		WHERE tenant_id=$1 AND bot_id=$2 AND status='active' AND next_run_at<=now()
 		AND (lease_until IS NULL OR lease_until<now())
-		ORDER BY next_run_at,id FOR UPDATE SKIP LOCKED LIMIT 10`,bot.tenantID,bot.id)
+		ORDER BY next_run_at,id LIMIT 10 FOR UPDATE SKIP LOCKED`,bot.tenantID,bot.id)
 	if err!=nil{p.logger.Error("load due Bot scheduled tasks","bot_id",bot.id,"error",err);return}
 	items:=make([]dueScheduledTask,0)
 	for rows.Next(){var item dueScheduledTask;if err:=rows.Scan(&item.id,&item.groupID,&item.taskType,&item.title,&item.message,&item.scheduleType,&item.timezone,&item.localTime,&item.weekdays,&item.nextRunAt,&item.retryCount,&item.retryScheduledFor);err!=nil{p.logger.Error("scan due Bot scheduled task","error",err);rows.Close();return};items=append(items,item)}
