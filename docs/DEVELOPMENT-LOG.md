@@ -1629,3 +1629,12 @@
 - 当前支持 Bot/群组隔离的公告、提醒、文本消息；单次、每日、每周计划；IANA 时区；执行历史；暂停/恢复/删除；审计记录。
 - Worker 使用 PostgreSQL SKIP LOCKED 与五分钟租约，最多三次发送尝试；发送结果未知时记录 unknown 且不自动重发。
 - 代码和测试已提交分支，PR #26 CI 尚未完成；不提前标记通过。媒体、自动清理、规则动作和完整编辑/手动重放仍未实现。
+
+
+## 2026-12-14：PR #26 定时任务合并与镜像发布成功
+
+- PR #26 squash merge commit：f4f5ee1ee60fcca76b0bb28b82a913d9422f3693。
+- PR CI run 49254015352 success：Go/PostgreSQL tests、go vet、frontend typecheck/build 全部通过。
+- 合并后 main CI run 49254282658 success；Docker 发布 run 49254282513 success，API 与 Web 的 Build and push、GHCR public visibility 均 success。
+- 镜像对应提交 f4f5ee1ee60fcca76b0bb28b82a913d9422f3693；目标平台 linux/amd64 与 linux/arm64，标签 latest 与 commit SHA；包为 ghcr.io/seanldnet/tg-group-api 和 ghcr.io/seanldnet/tg-group-web。
+- migration 000030 已进入 main；生产服务器迁移、真实 Bot 群组消息发送、失败重试和 DST 现场验收仍待完成。
