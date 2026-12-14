@@ -1135,7 +1135,8 @@ export type BotScheduledTaskRun = {
 }
 export function listBotScheduledTasks(botID:string,status=""){
   const params=new URLSearchParams();if(status)params.set("status",status)
-  return request<{items:BotScheduledTask[]}>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks${params.size?`?${params.toString()}`:""}`,{headers:authenticatedHeaders()})
+  const query=params.toString()
+  return request<{items:BotScheduledTask[]}>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks${query?"?"+query:""}`,{headers:authenticatedHeaders()})
 }
 export function createBotScheduledTask(botID:string,input:BotScheduledTaskInput){
   return request<BotScheduledTask>(`/api/v1/bots/${encodeURIComponent(botID)}/scheduled-tasks`,{method:"POST",headers:authenticatedHeaders(),body:JSON.stringify(input)})
