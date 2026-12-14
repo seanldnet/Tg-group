@@ -114,13 +114,15 @@
 - [ ] PR #26 的 CI、PostgreSQL 集成测试、前端构建、真实 Bot 群组发送验收待完成；媒体、自动清理和规则动作仍不在第一阶段范围。
 
 
-## 2026-12-14：管理员 AI 配置页第一阶段（PR #27 开发中）
+## 2026-12-14：管理员 AI 配置页第一阶段（PR #27 已合并）
 
 - [x] 将 /dashboard/admin/ai 从 UnderDevelopmentPage 占位替换为租户 AI 服务配置页。
 - [x] owner/admin 权限校验；租户级 provider/model/enabled 配置；支持 OpenAI、DeepSeek、OpenRouter、SiliconFlow、阿里云百炼 allowlist。
 - [x] API Key 使用 AEAD 加密并以 tenant ID 作为 AAD；读取接口只返回 key_configured，不返回密钥；变更写入 audit_logs。
 - [x] 通过固定服务商 /models 端点获取模型目录，禁用重定向并限制响应体；provider 变更要求新 API Key。
-- [ ] Bot runtime fallback、租户额度、token/cost 用量计量和 AI 使用审计仍未接入；PR #27 CI 与安全审查待完成。
+- [x] PR #27 CI run 49255822771 success：Go/PostgreSQL tests、go vet、frontend typecheck/build 全部通过；PR #27 squash merge commit c445412102a49485ab10e43f9258d668210b14b2。
+- [x] 合并后 main CI run 49256077180 success；Docker run 49256077094 success，API 与 Web 多架构镜像均推送成功。
+- [ ] Bot runtime fallback、租户额度、token/cost 用量计量和 AI 使用审计仍未接入；生产环境执行 migration 000031 和服务商连接验收待完成。
 
 ## 机器人功能归属与工作区架构（2026-11-30 最新要求）
 
