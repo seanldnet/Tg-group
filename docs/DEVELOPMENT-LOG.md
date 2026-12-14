@@ -1592,3 +1592,21 @@
 - Docker 工作流目标平台为 `linux/amd64,linux/arm64`，目标包为 `ghcr.io/seanldnet/tg-group-api` 与 `ghcr.io/seanldnet/tg-group-web`，标签为 `latest` 和合并提交 SHA。
 - 后续验收必须以该合并 SHA 对应 CI 和 Docker run 的最终结果为准；只有 API/Web 两个 push 步骤均成功，才可将最新镜像状态改为成功。
 - 页面合并不代表佣金计算/结算、代理 API Key 生命周期与 scope 审计、定时任务持久化/worker/时区/重试已交付；这些保持待开发。
+
+
+## 2026-12-14：主分支 CI 与 Docker 镜像发布成功；代理 API 密钥第一阶段开发
+
+- 核验 CI run 49244710695：run conclusion=success；Frontend typecheck/build 与 Go test/vet 两个 job 均 success，对应提交 7e08b5a36b7e6022f3ca0ce110e0761e2ec3a1e3。
+- 核验 Docker run 49244710628：Build and publish multi-arch images job success；API 与 Web 的 Build and push 步骤、GHCR 公共权限步骤均 success。
+- 对照 .github/workflows/publish-docker.yml，确认 API/Web 均以 linux/amd64,linux/arm64 构建并推送 latest 与 commit SHA 标签；目标包为 ghcr.io/seanldnet/tg-group-api 和 ghcr.io/seanldnet/tg-group-web。
+- 新开分支 feature/agent-api-key-lifecycle，提交 af1819174629cdbabdd149a9a798d9ff23334494：新增 API Key migration、Go 服务层与 HTTP 管理路由、API client 和代理密钥管理页面；新增 scope 校验、一次性明文响应、摘要存储、轮换/撤销审计与测试。
+- 本分支目前仅实现密钥生命周期管理。第三方 API Bearer 认证、scope enforcement、客户/授权外部端点、调用日志仍未开放；页面已明确说明该边界。
+- 本分支测试尚未由 CI 执行；PR 创建后以 Actions 结果为准，不提前宣称测试通过。
+
+
+## 2026-12-14：代理 API 密钥 CI 问题修复与复验
+
+- PR #24 首轮 CI run 49249924178 的前端构建通过；Go 集成测试暴露审计 SQL JSON 构造参数类型推断错误（prefix 参数缺少 text cast），未将失败结果误记为通过。
+- 修复 create/rotate 审计 SQL 的参数显式类型转换；第二轮 run 49250116152 又发现轮换审计中的 replaced_by/prefix 参数同样需要 text cast，继续修复。
+- 最终 run 49250317588：Frontend typecheck/build success；Go test success（包含 PostgreSQL agent API key lifecycle 集成测试）；go vet success。PR head 为 449736859147d42e83d85f9db8e5df0c8e559e45。
+- PR #24 目前实现创建、列表、原子轮换、撤销与审计；外部 Bearer 认证、scope enforcement、客户/授权 API 端点和调用日志仍未实现，必须继续保持待完成状态。
