@@ -41,7 +41,7 @@ func (s *Service) GetTenantAIConfig(ctx context.Context,tenantID string)(TenantA
 
 func (s *Service) SaveTenantAIConfig(ctx context.Context,tenantID,actorID string,input TenantAIConfigInput)(TenantAIConfig,error){
 	provider,ok:=aiProviderByID(input.Provider)
-	if !ok||(input.Enabled&&strings.TrimSpace(input.Model)=="")||len(input.Model)>160||strings.TrimSpace(input.Model)!=input.Model||strings.ContainsAny(input.Model,"\r\n")||len(input.APIKey)>4096||strings.TrimSpace(input.APIKey)!=input.APIKey||strings.ContainsAny(input.APIKey,"\\r\\n"){
+	if !ok||(input.Enabled&&strings.TrimSpace(input.Model)=="")||len(input.Model)>160||strings.TrimSpace(input.Model)!=input.Model||strings.ContainsAny(input.Model,"\r\n")||len(input.APIKey)>4096||strings.TrimSpace(input.APIKey)!=input.APIKey||strings.ContainsAny(input.APIKey,"\r\n"){
 		return TenantAIConfig{},ErrInvalidAIConfig
 	}
 	var oldProvider string
