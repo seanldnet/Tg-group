@@ -717,3 +717,14 @@
 - [x] 代理团队列表请求增加组件卸载失效处理；离开页面后尚未返回的列表请求不再尝试更新 React 状态。
 - [x] 保留原有搜索、分页、刷新和直属下级数据权限逻辑，不改变 API 契约。
 - [ ] 等待本次提交 CI；继续逐项审查仍使用通用工作区骨架的业务页面，并按真实后端能力拆分实现。
+
+
+## 2026-12-14（网站页面第一阶段合并与发布跟踪）
+
+- [x] 审查并合并 PR #23：`feat(web): dedicate remaining website module pages`；Squash merge commit：`7e08b5a36b7e6022f3ca0ce110e0761e2ec3a1e3`。
+- [x] 页面分支 head：`a9a19ae5c5a17f23fe8ec5e5c48c028677521d20`；合并前 PR CI 的前端 typecheck/build、Go test、Go vet 均成功。
+- [x] 新增/拆分佣金、代理 API 密钥、定时任务、Bot 赞助商总览、Bot AI 总览页面；未知路由进入 404；未接通的佣金计算、代理 API 凭据、任务调度继续明确标注未开放，不得视为业务后端已完成。
+- [ ] 合并提交 `7e08b5a36b7e6022f3ca0ce110e0761e2ec3a1e3` 的主分支 CI run `49244710695`：提交文档时仍在运行，需确认 Go test/vet 与前端构建最终结论。
+- [ ] 同一合并提交的 Docker 发布 run `49244710628`：提交文档时正在执行 amd64/arm64 API 与 Web 镜像构建推送；必须确认 API、Web 两个 Build and push 步骤均 success 后，才能记录新镜像发布成功。
+- 发布工作流目标标签：`ghcr.io/seanldnet/tg-group-api:latest`、`ghcr.io/seanldnet/tg-group-api:<commit-sha>`、`ghcr.io/seanldnet/tg-group-web:latest`、`ghcr.io/seanldnet/tg-group-web:<commit-sha>`。
+- [ ] 本次属于页面结构与交互边界完善；佣金资金模型/API、代理 API Key 哈希存储与权限审计、定时任务持久化/worker/时区/重试仍为后续独立交付，不得因页面合并勾选完成。
