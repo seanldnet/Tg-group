@@ -1646,3 +1646,12 @@
 - API Key 使用 AEAD 加密存储，租户 ID 作为 AAD；API 不回显密钥，provider 使用后端 allowlist，模型请求禁用重定向并限制响应体。
 - owner/admin 可配置 provider/model/key；provider 切换要求新 key；更新写入审计日志。现有 Bot 独立 AI 配置不变。
 - 当前未接入 Bot runtime fallback、租户额度、token/cost 计量与 AI 使用审计；PR #27 CI 待验证。
+
+
+## 2026-12-14：PR #27 管理员 AI 配置合并与镜像发布
+
+- PR #27 首轮 CI run 49255583851 暴露 API Key 控制字符校验字符串转义错误；修正为真实 CR/LF 校验后，run 49255822771 Go/PostgreSQL tests、go vet、frontend build 全部 success。
+- PR #27 squash merge commit：c445412102a49485ab10e43f9258d668210b14b2。
+- 合并后 main CI run 49256077180 success；Docker 发布 run 49256077094 success，API/Web Build and push 均 success。
+- 镜像对应提交 c445412102a49485ab10e43f9258d668210b14b2，目标平台 linux/amd64、linux/arm64，标签 latest 与 commit SHA；GHCR 包 ghcr.io/seanldnet/tg-group-api、ghcr.io/seanldnet/tg-group-web。
+- migration 000031 已进入 main；生产部署、服务商真实 API Key 连通验证、Bot runtime fallback、租户额度和 token/cost 计量仍待完成。
