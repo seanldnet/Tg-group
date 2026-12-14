@@ -113,6 +113,15 @@
 - [x] 发送结果不确定时标记 unknown 且不自动重发，避免 worker 崩溃后重复发送；失败重试间隔 1 分钟、5 分钟。
 - [ ] PR #26 的 CI、PostgreSQL 集成测试、前端构建、真实 Bot 群组发送验收待完成；媒体、自动清理和规则动作仍不在第一阶段范围。
 
+
+## 2026-12-14：管理员 AI 配置页第一阶段（PR #27 开发中）
+
+- [x] 将 /dashboard/admin/ai 从 UnderDevelopmentPage 占位替换为租户 AI 服务配置页。
+- [x] owner/admin 权限校验；租户级 provider/model/enabled 配置；支持 OpenAI、DeepSeek、OpenRouter、SiliconFlow、阿里云百炼 allowlist。
+- [x] API Key 使用 AEAD 加密并以 tenant ID 作为 AAD；读取接口只返回 key_configured，不返回密钥；变更写入 audit_logs。
+- [x] 通过固定服务商 /models 端点获取模型目录，禁用重定向并限制响应体；provider 变更要求新 API Key。
+- [ ] Bot runtime fallback、租户额度、token/cost 用量计量和 AI 使用审计仍未接入；PR #27 CI 与安全审查待完成。
+
 ## 机器人功能归属与工作区架构（2026-11-30 最新要求）
 
 - [x] 产品边界确定：AI、群管、自动问答、赞助商、自动化任务属于用户接入的 Telegram Bot，不属于平台级共享功能；平台级仅管理账号、套餐、订单、支付、授权、财务与功能额度。
