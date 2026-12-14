@@ -9,6 +9,12 @@ import { Label } from "@/components/ui/label"
 import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 
+function formatDate(value:string|null|undefined){if(!value)return "—";const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString()}
+
+function isValidHttpUrl(value:string){
+ try{const url=new URL(value);return url.protocol==="https:"||url.protocol==="http:"}catch{return false}
+}
+
 const emptySponsor=():BotSponsorInput=>({group_id:"",name:"",content:"",media_url:"",button_text:"",button_url:"",enabled:true,trigger_schedule:false,interval_minutes:1440,trigger_on_join:true,trigger_on_idle:false,idle_minutes:60,cooldown_minutes:60,priority:100})
 
 export default function BotWorkspacePage({botID}:{botID:string}){
@@ -61,7 +67,19 @@ export default function BotWorkspacePage({botID}:{botID:string}){
   finally{setLoadingModels(false)}
  }
  async function saveSponsor(){
-  setSavingSponsor(true);setError("");setNotice("")
+  setError("");setNotice("")
+  if(!sponsorDraft.name.trim()||!sponsorDraft.content.trim()){setError("请填写赞助商名称和展示内容");return}
+  if(!sponsorDraft.trigger_schedule&&!sponsorDraft.trigger_on_join&&!sponsorDraft.trigger_on_idle){setError("至少启用一种赞助商触发方式");return}
+  if(sponsorDraft.media_url&&!isValidHttpUrl(sponsorDraft.media_url.trim())){setError("图片链接必须是有效的 HTTP 或 HTTPS 地址");return}
+  if(Boolean(sponsorDraft.button_text.trim())!==Boolean(sponsorDraft.button_url.trim())){setError("按钮文案和按钮链接必须同时填写");return}
+  if(sponsorDraft.button_url&&!isValidHttpUrl(sponsorDraft.button_url.trim())){setError("按钮链接必须是有效的 HTTP 或 HTTPS 地址");return}
+  const bounds = [
+   [sponsorDraft.interval_minutes,60,10080,"推送间隔"],
+   [sponsorDraft.idle_minutes,5,10080,"沉寂分钟数"],
+   [sponsorDraft.cooldown_minutes,1,10080,"触发冷却"],
+  ] as const
+  for(const [value,min,max,label] of bounds){if(!Number.isInteger(value)||value<min||value>max){setError(`${label}必须为 ${min}–${max} 的整数`);return}}
+  setSavingSponsor(true)
   try{
    if(editingSponsorID){await updateBotSponsor(botID,editingSponsorID,sponsorDraft);setNotice("赞助商配置已更新")}
    else{await createBotSponsor(botID,sponsorDraft);setNotice("赞助商配置已创建")}
@@ -90,7 +108,7 @@ export default function BotWorkspacePage({botID}:{botID:string}){
  return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
   <div className="flex flex-wrap items-center justify-between gap-3">
    <div className="space-y-2"><Button asChild variant="ghost" size="sm" className="-ml-3"><a href="/dashboard/bots"><ArrowLeft className="mr-2 size-4"/>返回机器人列表</a></Button><div className="flex items-center gap-3"><span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary"><Bot className="size-6"/></span><div><h1 className="text-2xl font-semibold tracking-tight">{bot?.first_name||"机器人设置"}</h1><p className="text-sm text-muted-foreground">{bot?.username?`@${bot.username}`:""} · 机器人独立设置工作区</p></div></div></div>
-   <Badge variant={bot?.status==="active"?"default":"secondary"}>{bot?.status==="active"?"运行中":"已停用"}</Badge>
+   <div className="flex items-center gap-2"><Badge variant={bot?.status==="active"?"default":"secondary"}>{bot?.status==="active"?"运行中":"已停用"}</Badge><Button size="sm" variant="outline" onClick={()=>void load()} disabled={loading||saving||savingSponsor}><RefreshCw className="mr-2 size-4"/>刷新设置</Button></div>
   </div>
   {error&&<p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
   {notice&&<p role="status" className="rounded-lg border border-border px-4 py-3 text-sm">{notice}</p>}
@@ -98,12 +116,12 @@ export default function BotWorkspacePage({botID}:{botID:string}){
    <Card><CardHeader><div className="flex items-center gap-3"><BrainCircuit className="size-5 text-primary"/><div><CardTitle>AI 服务</CardTitle><CardDescription>API 密钥、模型和启用状态只属于当前机器人，不与其他机器人共享。</CardDescription></div></div></CardHeader><CardContent className="space-y-5">
     <div className="grid gap-4 md:grid-cols-2">
      <div className="space-y-2"><Label>AI 服务商</Label><Select value={provider} onValueChange={value=>{setProvider(value);setModels([]);setModel("")}}><SelectTrigger><SelectValue placeholder="选择服务商"/></SelectTrigger><SelectContent>{botAIProviders.map(item=><SelectItem key={item.id} value={item.id}>{item.name}</SelectItem>)}</SelectContent></Select></div>
-     <div className="space-y-2"><Label htmlFor="bot-ai-key">API Key</Label><Input id="bot-ai-key" type="password" autoComplete="new-password" value={apiKey} onChange={e=>setApiKey(e.target.value)} placeholder={config?.key_configured?"已安全保存（不会回显），留空则沿用原密钥":"输入当前机器人的服务商 API Key"}/><p className="text-xs text-muted-foreground">密钥由服务端 AES-256-GCM 加密保存，切换机器人不会复用此密钥。</p></div>
+     <div className="space-y-2"><Label htmlFor="bot-ai-key">API Key</Label><Input id="bot-ai-key" type="password" autoComplete="new-password" value={apiKey} onChange={e=>setApiKey(e.target.value)} disabled={loadingModels||saving} placeholder={config?.key_configured?"已安全保存（不会回显），留空则沿用原密钥":"输入当前机器人的服务商 API Key"}/><p className="text-xs text-muted-foreground">密钥由服务端 AES-256-GCM 加密保存，切换机器人不会复用此密钥。</p></div>
     </div>
     <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" onClick={()=>void fetchModels()} disabled={loadingModels||saving||(!apiKey.trim()&&!config?.key_configured)}>{loadingModels?<Loader2 className="mr-2 size-4 animate-spin"/>:<RefreshCw className="mr-2 size-4"/>}自动获取模型</Button>{config?.key_configured&&<Badge variant="secondary"><ShieldCheck className="mr-1 size-3"/>密钥已配置</Badge>}</div>
     <div className="space-y-2"><Label>模型</Label><Select value={model} onValueChange={setModel} disabled={models.length===0}><SelectTrigger><SelectValue placeholder={models.length?"选择模型":"先获取服务商模型列表"}/></SelectTrigger><SelectContent>{models.map(item=><SelectItem key={item.id} value={item.id}>{item.id}</SelectItem>)}</SelectContent></Select><p className="text-xs text-muted-foreground">模型列表实时读取服务商 /models 接口，不使用伪造的本地模型目录。</p></div>
     <label className="flex items-center gap-3 rounded-lg border p-3 text-sm"><input type="checkbox" checked={enabled} onChange={e=>setEnabled(e.target.checked)} className="size-4 accent-primary"/><span><span className="font-medium">启用当前机器人的 AI 服务</span><span className="mt-1 block text-xs text-muted-foreground">启用前必须保存有效密钥并选择模型。</span></span></label>
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4"><span className="text-xs text-muted-foreground">{config?.updated_at?`最近更新：${new Date(config.updated_at).toLocaleString()}`:"尚未保存 AI 配置"}</span><Button onClick={()=>void save()} disabled={saving||!provider||(enabled&&!model)}>{saving?<Loader2 className="mr-2 size-4 animate-spin"/>:<Save className="mr-2 size-4"/>}保存机器人 AI 设置</Button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4"><span className="text-xs text-muted-foreground">{config?.updated_at?`最近更新：${formatDate(config.updated_at)}`:"尚未保存 AI 配置"}</span><Button onClick={()=>void save()} disabled={saving||loadingModels||!provider||(enabled&&(!model||(!apiKey.trim()&&!config?.key_configured)))}>{saving?<Loader2 className="mr-2 size-4 animate-spin"/>:<Save className="mr-2 size-4"/>}保存机器人 AI 设置</Button></div>
    </CardContent></Card>
    <Card><CardHeader><div className="flex items-center gap-3"><Bot className="size-5 text-primary"/><div><CardTitle>机器人赞助商</CardTitle><CardDescription>赞助商内容属于当前机器人，可限定到它管理的群组，并配置定时、新成员入群或群聊沉寂触发条件。</CardDescription></div></div></CardHeader><CardContent className="space-y-5">
     <div className="space-y-3"><div className="grid gap-3 md:grid-cols-2"><div className="space-y-2"><Label>赞助商名称</Label><Input value={sponsorDraft.name} onChange={e=>setSponsorDraft(v=>({...v,name:e.target.value}))} placeholder="例如：品牌名称"/></div><div className="space-y-2"><Label>展示群组</Label><Select value={sponsorDraft.group_id||"all"} onValueChange={v=>setSponsorDraft(s=>({...s,group_id:v==="all"?"":v}))}><SelectTrigger><SelectValue placeholder="选择群组范围"/></SelectTrigger><SelectContent><SelectItem value="all">此机器人全部群组</SelectItem>{groups.map(group=><SelectItem key={group.id} value={group.id}>{group.title||group.username||group.telegram_chat_id}</SelectItem>)}</SelectContent></Select></div></div>
@@ -120,8 +138,8 @@ export default function BotWorkspacePage({botID}:{botID:string}){
    <Card><CardHeader><CardTitle>其他机器人功能</CardTitle><CardDescription>以下能力将继续统一接入当前机器人工作区，配置均按机器人或其所属群组隔离。</CardDescription></CardHeader><CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
     <div className="rounded-lg border p-4"><p className="font-medium">群管与安全规则</p><p className="mt-1 text-xs text-muted-foreground">群规、成员管理、入群验证、警告处罚与事件记录。现有群组规则继续按群组独立保存。</p><Badge className="mt-3" variant="secondary">已有部分能力</Badge></div>
     <div className="rounded-lg border p-4"><p className="font-medium">自动问答</p><p className="mt-1 text-xs text-muted-foreground">从下方对应群组的“自动问答”入口配置触发词和回复，规则按群组独立保存。</p><Badge className="mt-3" variant="secondary">已接入群组设置</Badge></div>
-    <div className="rounded-lg border p-4"><p className="font-medium">赞助商</p><p className="mt-1 text-xs text-muted-foreground">管理该机器人的赞助内容与展示触发条件。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
-    <div className="rounded-lg border p-4"><p className="font-medium">自动化任务</p><p className="mt-1 text-xs text-muted-foreground">按机器人配置定时发布、提醒和周期任务。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
+    <div className="rounded-lg border p-4"><p className="font-medium">赞助商</p><p className="mt-1 text-xs text-muted-foreground">管理该机器人的赞助内容与展示触发条件，并查看投放历史。</p><Badge className="mt-3" variant="secondary">配置已接入</Badge></div>
+    <div className="rounded-lg border p-4"><p className="font-medium">自动化任务</p><p className="mt-1 text-xs text-muted-foreground">按机器人配置定时发布、提醒和周期任务。</p><Button asChild size="sm" variant="outline" className="mt-3"><a href={`/dashboard/bots/${botID}/tasks`}>打开任务管理</a></Button><Badge className="mt-3" variant="outline">调度 API 待接入</Badge></div>
     <div className="rounded-lg border p-4"><p className="font-medium">消息与 AI 处理</p><p className="mt-1 text-xs text-muted-foreground">审核、自动回复等能力使用当前机器人的 AI 服务配置。</p><Badge className="mt-3" variant="outline">待开发</Badge></div>
    </CardContent></Card>
   </>}

@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 type GroupSample = { group: TelegramGroup; events: TelegramGroupMessageEvent[] }
 function chunks<T>(items: T[], size: number) { const result:T[][]=[]; for(let i=0;i<items.length;i+=size) result.push(items.slice(i,i+size)); return result }
-function formatDate(value:string) { return new Date(value).toLocaleString() }
+function formatDate(value:string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString() }
 
 export default function AnalyticsPage() {
   const [groups,setGroups]=useState<TelegramGroup[]>([])
@@ -83,7 +83,7 @@ export default function AnalyticsPage() {
     </div>
     <div className="grid gap-4 xl:grid-cols-2">
       <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><BarChart3 className="size-4"/>群组消息分布</CardTitle><CardDescription>所选时间范围内成功读取的消息事件计数</CardDescription></CardHeader><CardContent>
-        {loading?<p className="py-8 text-center text-sm text-muted-foreground">正在加载统计数据…</p>:topGroups.length===0?<p className="py-8 text-center text-sm text-muted-foreground">暂无可统计的群组消息。</p>:
+        {loading?<p className="py-8 text-center text-sm text-muted-foreground">正在加载统计数据…</p>:error&&groups.length===0?<div className="flex flex-col items-center gap-3 py-8 text-center"><p className="text-sm text-muted-foreground">统计数据暂时无法读取。</p><Button variant="outline" onClick={()=>void refresh(true)} disabled={refreshing}>重试</Button></div>:topGroups.length===0?<p className="py-8 text-center text-sm text-muted-foreground">暂无可统计的群组消息。</p>:
         <div className="space-y-4">{topGroups.slice(0,8).map(({group,events})=>{const maximum=Math.max(1,topGroups[0]?.events.length??1);return <div key={group.id} className="space-y-1.5">
           <div className="flex items-center justify-between gap-3 text-sm"><span className="truncate font-medium">{group.title||group.username||group.telegram_chat_id}</span><span className="shrink-0 tabular-nums text-muted-foreground">{events.length}</span></div>
           <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:`${events.length/maximum*100}%`}}/></div>

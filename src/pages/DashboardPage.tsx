@@ -7,6 +7,7 @@ import { Card,CardContent,CardDescription,CardHeader,CardTitle } from "@/compone
 
 type ActivityItem = TelegramGroupMessageEvent & { groupTitle: string }
 const hourLabels = Array.from({length:12},(_,i)=>i)
+function timestamp(value:string|null|undefined){const parsed=value?new Date(value).getTime():0;return Number.isFinite(parsed)?parsed:0}
 
 function formatTime(value:string|null|undefined){
  if(!value)return "时间未知"
@@ -76,7 +77,7 @@ export default function DashboardPage(){
    if(result.status==="fulfilled")for(const event of result.value.items||[])collected.push({...event,groupTitle:recentGroups[index].title||"未命名群组"})
    else failures.push("群组动态："+(result.reason instanceof Error?result.reason.message:"读取失败"))
   })
-  collected.sort((a,b)=>new Date(b.received_at).getTime()-new Date(a.received_at).getTime())
+  collected.sort((a,b)=>timestamp(b.received_at)-timestamp(a.received_at))
   if(groupsResult.status==="fulfilled"){setChartEvents(collected);setEvents(collected.slice(0,12))}
   const succeeded=[userResult,botsResult,groupsResult].some(result=>result.status==="fulfilled")
   setApiConnected(succeeded)
@@ -88,7 +89,7 @@ export default function DashboardPage(){
  useEffect(()=>{
   void refresh()
   const timer=window.setInterval(()=>{if(document.visibilityState==="visible")void refresh()},30000)
-  return()=>window.clearInterval(timer)
+  return()=>{window.clearInterval(timer);refreshSequence.current+=1}
  },[refresh])
  const activeBots=bots.filter(bot=>bot.status==="active").length
  const activeGroups=groups.filter(group=>group.status==="active").length
@@ -99,14 +100,14 @@ export default function DashboardPage(){
    return {label:new Date(start).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:undefined}),count:0}
   })
   for(const event of chartEvents){
-   const age=now-new Date(event.received_at).getTime()
+   const age=now-timestamp(event.received_at)
    const index=11-Math.floor(age/3600000)
    if(index>=0&&index<12)buckets[index].count++
   }
   const max=Math.max(1,...buckets.map(bucket=>bucket.count))
   return buckets.map(bucket=>({...bucket,height:Math.max(7,Math.round(bucket.count/max*100))}))
  },[chartEvents,lastUpdated])
- const recentGroups=useMemo(()=>[...groups].sort((a,b)=>new Date(b.last_seen_at||0).getTime()-new Date(a.last_seen_at||0).getTime()).slice(0,5),[groups])
+ const recentGroups=useMemo(()=>[...groups].sort((a,b)=>timestamp(b.last_seen_at)-timestamp(a.last_seen_at)).slice(0,5),[groups])
  return <main className="mx-auto w-full max-w-[1440px] space-y-6 p-4 sm:p-6 lg:p-8">
   <section className="dashboard-hero dashboard-enter relative overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-7">
    <div className="dashboard-orb pointer-events-none absolute -right-16 -top-24 -z-10 size-72 rounded-full bg-primary/10 blur-3xl"/>

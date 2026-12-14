@@ -8,6 +8,12 @@ import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 export default function AdminUsersPage() {
   const [items,setItems]=useState<AdminUser[]>([])
   const [search,setSearch]=useState("")
@@ -28,7 +34,7 @@ export default function AdminUsersPage() {
     finally{if(requestID===requestSequence.current)setLoading(false)}
   },[offset,appliedSearch])
 
-  useEffect(()=>{void refresh(0,"")},[]) // load once on entry
+  useEffect(()=>{void refresh(0,"");return()=>{requestSequence.current+=1}},[]) // load once on entry
 
   async function searchUsers(){const value=search.trim();setAppliedSearch(value);setOffset(0);await refresh(0,value)}
   async function changeStatus(item:AdminUser){
@@ -51,7 +57,7 @@ export default function AdminUsersPage() {
       <CardContent className="space-y-4">
         <form className="flex flex-col gap-2 sm:flex-row" onSubmit={e=>{e.preventDefault();void searchUsers()}}>
           <Input value={search} onChange={e=>setSearch(e.target.value)} placeholder="搜索邮箱、昵称、用户 ID、Telegram ID 或用户名"/>
-          <Button type="submit"><Search className="mr-2 size-4"/>搜索</Button>
+          <Button type="submit" disabled={loading || !!busyID}><Search className="mr-2 size-4"/>搜索</Button>
         </form>
         {loading?<p className="py-10 text-center text-sm text-muted-foreground">正在加载用户...</p>:items.length===0&&error?<p className="py-10 text-center text-sm text-destructive">用户列表加载失败，请检查连接后点击刷新重试。</p>:items.length===0?<p className="py-10 text-center text-sm text-muted-foreground">没有找到符合条件的用户</p>:
           <div className="overflow-x-auto"><Table><TableHeader><TableRow><TableHead>用户</TableHead><TableHead>平台角色</TableHead><TableHead>Telegram</TableHead><TableHead>租户</TableHead><TableHead>Bot 数量</TableHead><TableHead>注册时间</TableHead><TableHead>状态</TableHead><TableHead>操作</TableHead></TableRow></TableHeader>
@@ -61,9 +67,9 @@ export default function AdminUsersPage() {
             <TableCell><div>{item.telegram_username?`@${item.telegram_username}`:"未绑定"}</div><div className="font-mono text-xs text-muted-foreground">{item.telegram_id??"—"}</div></TableCell>
             <TableCell><div>{item.tenant_name}</div><div className="text-xs text-muted-foreground">{item.tenant_status}</div></TableCell>
             <TableCell>{item.bot_count}</TableCell>
-            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString()}</TableCell>
+            <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(item.created_at)}</TableCell>
             <TableCell><Badge variant={item.status==="active"?"default":"destructive"}>{item.status==="active"?"正常":item.status==="locked"?"已锁定":"已删除"}</Badge></TableCell>
-            <TableCell>{item.role==="admin"||item.status==="deleted"?<span className="text-xs text-muted-foreground">不可操作</span>:<Button size="sm" variant="outline" disabled={busyID===item.id} onClick={()=>void changeStatus(item)}>{item.status==="active"?"锁定":"解锁"}</Button>}</TableCell>
+            <TableCell>{item.role==="admin"||item.status==="deleted"?<span className="text-xs text-muted-foreground">不可操作</span>:<Button size="sm" variant="outline" disabled={!!busyID} onClick={()=>void changeStatus(item)}>{item.status==="active"?"锁定":"解锁"}</Button>}</TableCell>
           </TableRow>)}</TableBody></Table></div>}
         <div className="flex items-center justify-between border-t pt-4 text-sm text-muted-foreground"><span>显示 {items.length?offset+1:0}–{offset+items.length} / {total}</span><div className="flex gap-2"><Button size="sm" variant="outline" disabled={offset===0||loading} onClick={()=>void refresh(Math.max(0,offset-limit))}>上一页</Button><Button size="sm" variant="outline" disabled={offset+limit>=total||loading} onClick={()=>void refresh(offset+limit)}>下一页</Button></div></div>
       </CardContent>

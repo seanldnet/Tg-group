@@ -21,6 +21,12 @@ import {
   TableRow,
 } from "@/components/ui/table"
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function memberStatusLabel(status: TelegramGroupMember["status"]) {
   const labels: Record<TelegramGroupMember["status"], string> = {
     member: "普通成员",
@@ -46,6 +52,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState("")
+  const [membersLoadError, setMembersLoadError] = useState("")
   const [notice, setNotice] = useState("")
   const [permissions, setPermissions] = useState<TelegramGroupBotPermissions | null>(null)
   const [actingUserID, setActingUserID] = useState<number | null>(null)
@@ -62,10 +69,12 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
   const escalationPageSize = 10
   const escalationPageCount = Math.max(1, Math.ceil(escalationTotal / escalationPageSize))
   const memberRequestSequence = useRef(0)
+  const warningRequestSequence = useRef(0)
 
   const refresh = useCallback(async (manual = false, targetPage = 1, targetSearch = appliedSearch) => {
     const requestID = ++memberRequestSequence.current
     setError("")
+    setMembersLoadError("")
     if (manual) setRefreshing(true)
     try {
       const [response, permissionResult] = await Promise.all([listGroupMembers(groupID, pageSize, (targetPage - 1) * pageSize, targetSearch), getGroupBotPermissions(groupID)])
@@ -77,7 +86,11 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
         setPermissions(permissionResult)
       }
     } catch (cause) {
-      if (requestID === memberRequestSequence.current) setError(cause instanceof Error ? cause.message : "加载群成员失败")
+      if (requestID === memberRequestSequence.current) {
+        const message = cause instanceof Error ? cause.message : "加载群成员失败"
+        setError(message)
+        setMembersLoadError(message)
+      }
     } finally {
       if (requestID === memberRequestSequence.current) {
         setLoading(false)
@@ -88,14 +101,17 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
 
   useEffect(() => {
     void refresh()
+    return () => { memberRequestSequence.current += 1 }
   }, [refresh])
 
   const openWarnings = async (userID: number) => {
+    const requestID = ++warningRequestSequence.current
     setWarningUserID(userID)
     setWarningBusy(true)
     setError("")
     try {
       const [response, executions] = await Promise.all([listGroupMemberWarnings(groupID, userID, warningPageSize, 0), listWarningEscalations(groupID, userID, escalationPageSize, 0)])
+      if (requestID !== warningRequestSequence.current) return
       setWarnings(response.items)
       setWarningTotal(response.total)
       setWarningPage(1)
@@ -103,10 +119,12 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
       setEscalationTotal(executions.total)
       setEscalationPage(1)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "加载警告记录失败")
-      setWarnings([])
+      if (requestID === warningRequestSequence.current) {
+        setError(cause instanceof Error ? cause.message : "加载警告记录失败")
+        setWarnings([])
+      }
     } finally {
-      setWarningBusy(false)
+      if (requestID === warningRequestSequence.current) setWarningBusy(false)
     }
   }
 
@@ -169,6 +187,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
     }
   }
 
+  const canManageMembers = Boolean(permissions && ["administrator", "creator"].includes(permissions.bot_status) && permissions.can_restrict_members)
   const selectablePageIDs = items.filter(member => member.status !== "administrator" && member.status !== "creator").map(member => member.telegram_user_id)
   const allPageSelected = selectablePageIDs.length > 0 && selectablePageIDs.every(id => selectedUserIDs.includes(id))
 
@@ -190,7 +209,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
       const result = await bulkModerateGroupMembers(groupID, selectedUserIDs, action, duration)
       const failures = result.items.filter(item => !item.ok)
       setSelectedUserIDs([])
-      await refresh()
+      await refresh(false, page, appliedSearch)
       if (failures.length) setError(`批量操作完成：成功 ${result.succeeded} 位，失败 ${result.failed} 位。失败详情：${failures.slice(0, 5).map(item => `${item.telegram_user_id}: ${item.error}`).join("；")}`)
       else setNotice(`批量操作完成：成功处理 ${result.succeeded} 位成员。`)
     } catch (cause) {
@@ -211,7 +230,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
     }
     setActingUserID(member.telegram_user_id)
     setError("")
-    try { await moderateGroupMember(groupID, member.telegram_user_id, action, duration); await refresh() }
+    try { await moderateGroupMember(groupID, member.telegram_user_id, action, duration); await refresh(false, page, appliedSearch) }
     catch (cause) { setError(cause instanceof Error ? cause.message : "成员操作失败") }
     finally { setActingUserID(null) }
   }
@@ -242,7 +261,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
             </CardContent>
           </Card>
         )}
-        {permissions && (!["administrator", "creator"].includes(permissions.bot_status) || !permissions.can_restrict_members) && <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">请将机器人设为群管理员，并授予限制成员权限。</p>}
+        {permissions && !canManageMembers && <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">请将机器人设为群管理员，并授予限制成员权限。</p>}
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="rounded-lg border px-4 py-3 text-sm text-muted-foreground">{notice}</p>}
 
@@ -278,13 +297,15 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
             {appliedSearch && <p className="mb-3 text-xs text-muted-foreground">当前搜索：{appliedSearch} · 匹配 {memberTotal} 位成员</p>}
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border p-3">
               <span className="mr-2 text-sm text-muted-foreground">已选 {selectedUserIDs.length} 位（最多 50 位）</span>
-              <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("mute")}>批量禁言</Button>
-              <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unmute")}>批量解除禁言</Button>
-              <Button size="sm" variant="destructive" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("ban")}>批量封禁</Button>
-              <Button size="sm" variant="outline" disabled={bulkBusy || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unban")}>批量解封</Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("mute")}>批量禁言</Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unmute")}>批量解除禁言</Button>
+              <Button size="sm" variant="destructive" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("ban")}>批量封禁</Button>
+              <Button size="sm" variant="outline" disabled={bulkBusy || !canManageMembers || selectedUserIDs.length === 0} onClick={() => void performBulkAction("unban")}>批量解封</Button>
             </div>
-            {loading ? (
+            {(loading || (refreshing && items.length === 0)) ? (
               <p className="py-10 text-center text-sm text-muted-foreground">正在加载群成员...</p>
+            ) : membersLoadError && items.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center"><p className="text-sm text-destructive">群成员读取失败，暂时无法确认成员列表。</p><Button variant="outline" onClick={() => void refresh(true, page, appliedSearch)} disabled={refreshing}>重试</Button></div>
             ) : items.length === 0 ? (
               <div className="py-12 text-center">
                 <p className="font-medium">暂未收到成员资料</p>
@@ -327,9 +348,9 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                         <TableCell className="font-mono text-xs">{member.telegram_user_id}</TableCell>
                         <TableCell><Badge variant={member.status === "administrator" || member.status === "creator" ? "default" : "outline"}>{memberStatusLabel(member.status)}</Badge></TableCell>
                         <TableCell className="text-xs text-muted-foreground">{memberPermissions.length ? memberPermissions.join(" · ") : "—"}</TableCell>
-                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{member.joined_at ? new Date(member.joined_at).toLocaleString() : "—"}</TableCell>
-                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{new Date(member.last_seen_at).toLocaleString()}</TableCell>
-                        <TableCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void openWarnings(member.telegram_user_id)}><AlertTriangle className="mr-1 size-3" />警告记录</Button>{member.status === "kicked" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unban")}>解封</Button> : member.status === "restricted" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "unmute")}>解除禁言</Button> : member.status === "member" ? <><Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "mute")}>禁言</Button><Button size="sm" variant="destructive" disabled={actingUserID === member.telegram_user_id || !permissions?.can_restrict_members} onClick={() => void performAction(member, "ban")}>封禁</Button></> : <span className="text-xs text-muted-foreground">不可操作</span>}</div></TableCell>
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.joined_at)}</TableCell>
+                        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(member.last_seen_at)}</TableCell>
+                        <TableCell><div className="flex flex-wrap gap-1"><Button size="sm" variant="outline" onClick={() => void openWarnings(member.telegram_user_id)}><AlertTriangle className="mr-1 size-3" />警告记录</Button>{member.status === "kicked" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "unban")}>解封</Button> : member.status === "restricted" ? <Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "unmute")}>解除禁言</Button> : member.status === "member" ? <><Button size="sm" variant="outline" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "mute")}>禁言</Button><Button size="sm" variant="destructive" disabled={actingUserID === member.telegram_user_id || !canManageMembers} onClick={() => void performAction(member, "ban")}>封禁</Button></> : <span className="text-xs text-muted-foreground">不可操作</span>}</div></TableCell>
                       </TableRow>
                     )
                   })}
@@ -359,7 +380,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => void addWarning()} disabled={warningBusy}>添加警告</Button>
                 <Button size="sm" variant="destructive" onClick={() => void clearWarnings()} disabled={warningBusy || warnings.length === 0}>清零全部警告</Button>
-                <Button size="sm" variant="outline" onClick={() => setWarningUserID(null)}>关闭</Button>
+                <Button size="sm" variant="outline" onClick={() => {warningRequestSequence.current += 1;setWarningUserID(null)}} disabled={warningBusy}>关闭</Button>
               </div>
               <div className="space-y-2">
                 <p className="text-sm font-medium">递进处罚执行记录</p>
@@ -371,9 +392,9 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                         <span className="text-sm font-medium">{execution.action === "mute" ? `禁言 ${execution.duration_minutes} 分钟` : "封禁"} · 第 {execution.warning_count} 次警告</span>
                       </div>
                       <p className="mt-1 break-words text-xs text-muted-foreground">{execution.detail || "—"}</p>
-                      <time className="text-xs text-muted-foreground">{new Date(execution.updated_at).toLocaleString()}</time>
+                      <time className="text-xs text-muted-foreground">{formatDate(execution.updated_at)}</time>
                     </div>
-                    {execution.status === "failed" && <Button size="sm" variant="outline" disabled={warningBusy || !permissions?.can_restrict_members} onClick={() => void retryEscalation(execution)}>重试处罚</Button>}
+                    {execution.status === "failed" && <Button size="sm" variant="outline" disabled={warningBusy || !canManageMembers} onClick={() => void retryEscalation(execution)}>重试处罚</Button>}
                   </div>
                 ))}
                 {escalationTotal > 0 && (
@@ -430,7 +451,7 @@ export default function GroupMembersPage({ groupID }: { groupID: string }) {
                   {warnings.map((warning) => (
                     <div key={warning.id} className="flex flex-col gap-1 rounded-lg border p-3 sm:flex-row sm:items-center sm:justify-between">
                       <div><p className="text-sm font-medium">{warning.reason}</p><p className="text-xs text-muted-foreground">记录 #{warning.id} · {warning.source === "automatic" ? "自动记录" : "管理员记录"}</p></div>
-                      <time className="text-xs text-muted-foreground">{new Date(warning.created_at).toLocaleString()}</time>
+                      <time className="text-xs text-muted-foreground">{formatDate(warning.created_at)}</time>
                     </div>
                   ))}
                 </div>

@@ -1,11 +1,17 @@
-import { useEffect, useRef, useState, type FormEvent } from "react"
-import { ArrowUpRight, CalendarDays, CircleUserRound, Link2, ShieldCheck } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { ArrowUpRight, CalendarDays, CircleUserRound, Link2, RefreshCw, ShieldCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { currentUser, getTelegramIdentity, updateProfile, type User, type TelegramIdentityStatus } from "@/lib/api"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
 
 function Field({ label, value }: { label: string; value: string }) {
   return <div className="space-y-1.5 rounded-lg border bg-card px-4 py-3">
@@ -24,23 +30,27 @@ export default function PersonalCenterPage() {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState("")
   const requestSequence = useRef(0)
-  useEffect(() => {
+  const load = useCallback(async () => {
     const requestID = ++requestSequence.current
-    Promise.allSettled([currentUser(), getTelegramIdentity()])
-      .then(([accountResult, telegramResult]) => {
-        if (requestID !== requestSequence.current) return
-        if (accountResult.status === "fulfilled") {
-          setUser(accountResult.value)
-          setProfileName(accountResult.value.display_name || "")
-        } else {
-          setAccountError(accountResult.reason instanceof Error ? accountResult.reason.message : "账户信息加载失败")
-        }
-        if (telegramResult.status === "fulfilled") setTelegram(telegramResult.value)
-        else setTelegramError(telegramResult.reason instanceof Error ? telegramResult.reason.message : "Telegram 关联状态暂时无法读取")
-        setLoading(false)
-      })
-    return () => { requestSequence.current += 1 }
+    setLoading(true)
+    setAccountError("")
+    setTelegramError("")
+    const [accountResult, telegramResult] = await Promise.allSettled([currentUser(), getTelegramIdentity()])
+    if (requestID !== requestSequence.current) return
+    if (accountResult.status === "fulfilled") {
+      setUser(accountResult.value)
+      setProfileName(accountResult.value.display_name || "")
+    } else {
+      setAccountError(accountResult.reason instanceof Error ? accountResult.reason.message : "账户信息加载失败")
+    }
+    if (telegramResult.status === "fulfilled") setTelegram(telegramResult.value)
+    else setTelegramError(telegramResult.reason instanceof Error ? telegramResult.reason.message : "Telegram 关联状态暂时无法读取")
+    setLoading(false)
   }, [])
+  useEffect(() => {
+    void load()
+    return () => { requestSequence.current += 1 }
+  }, [load])
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const requestID = ++requestSequence.current
@@ -67,7 +77,7 @@ export default function PersonalCenterPage() {
   return <main className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
     <div className="flex flex-wrap items-center justify-between gap-4">
       <div><h1 className="text-2xl font-semibold tracking-tight">个人中心</h1><p className="mt-1 text-sm text-muted-foreground">查看和管理你的账户信息</p></div>
-      <Badge variant="outline">账户资料</Badge>
+      <Button variant="outline" onClick={() => void load()} disabled={loading || saving}><RefreshCw className={`mr-2 size-4 ${loading ? "animate-spin" : ""}`} />刷新资料</Button>
     </div>
     {accountError && <p role="alert" className="text-sm text-destructive">账户资料：{accountError}</p>}
     {telegramError && <p role="alert" className="text-sm text-destructive">Telegram 关联状态：{telegramError}</p>}
@@ -86,7 +96,7 @@ export default function PersonalCenterPage() {
           <Field label="登录邮箱" value={user?.email || (loading ? "加载中..." : "暂不可用")}/>
           <Field label="显示名称" value={user?.display_name || (loading ? "加载中..." : "暂不可用")}/>
           <Field label="账户角色" value={user ? user.role === "admin" ? "管理员" : user.role === "agent" ? "代理" : "普通用户" : loading ? "加载中..." : "暂不可用"}/>
-          <Field label="注册时间" value={user?.created_at ? new Date(user.created_at).toLocaleString() : loading ? "加载中..." : "暂不可用"}/>
+          <Field label="注册时间" value={user?.created_at ? formatDate(user.created_at) : loading ? "加载中..." : "暂不可用"}/>
           <Field label="所属租户" value={user?.tenant_id || (loading ? "加载中..." : "暂不可用")}/>
           <form className="space-y-3 rounded-lg border p-4 sm:col-span-2" onSubmit={saveProfile}>
             <div className="space-y-1"><Label htmlFor="profile-display-name">显示名称</Label><Input id="profile-display-name" value={profileName} onChange={event => setProfileName(event.target.value)} maxLength={40} placeholder="输入显示名称" disabled={!user || saving}/><p className="text-xs text-muted-foreground">最多 40 个字符，修改后会同步更新账户显示名称。</p></div>

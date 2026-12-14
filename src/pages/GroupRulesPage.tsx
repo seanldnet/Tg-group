@@ -39,6 +39,12 @@ function defaultConfig(type: RuleType) {
   return ruleTypes.find((item) => item.value === type)?.config ?? {}
 }
 
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—"
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleString()
+}
+
 function ruleLabel(type: RuleType) {
   return ruleTypes.find((item) => item.value === type)?.label ?? type
 }
@@ -47,6 +53,7 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
   const [items, setItems] = useState<TelegramGroupRule[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [deletingID, setDeletingID] = useState("")
   const [error, setError] = useState("")
   const [editingID, setEditingID] = useState("")
   const [ruleType, setRuleType] = useState<RuleType>("keyword_filter")
@@ -115,11 +122,20 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
       setError(cause instanceof Error ? cause.message : "规则配置 JSON 格式错误")
       return
     }
+    const parsedPriority = Number(priority)
+    if (!name.trim()) {
+      setError("请输入规则名称。")
+      return
+    }
+    if (!Number.isInteger(parsedPriority) || parsedPriority < 0 || parsedPriority > 1000) {
+      setError("优先级必须为 0–1000 的整数。")
+      return
+    }
     const input: TelegramGroupRuleInput = {
       rule_type: ruleType,
       name: name.trim(),
       enabled,
-      priority: Number(priority),
+      priority: parsedPriority,
       config,
     }
     setSaving(true)
@@ -137,12 +153,16 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
 
   async function removeRule(item: TelegramGroupRule) {
     if (!window.confirm(`确定删除规则“${item.name}”吗？`)) return
+    setDeletingID(item.id)
+    setError("")
     try {
       await deleteGroupRule(groupID, item.id)
       if (editingID === item.id) resetForm()
       await refresh()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "删除规则失败")
+    } finally {
+      setDeletingID("")
     }
   }
 
@@ -167,7 +187,7 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
               <CardDescription>共 {items.length} 条规则</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              {loading ? <p className="py-8 text-center text-sm text-muted-foreground">正在加载...</p> : items.length === 0 ? (
+              {loading ? <p className="py-8 text-center text-sm text-muted-foreground">正在加载...</p> : error && items.length === 0 ? <div className="flex flex-col items-center gap-3 py-8"><p className="text-sm text-destructive">规则读取失败，暂时无法确认当前群组的规则列表。</p><Button size="sm" variant="outline" onClick={() => void refresh()} disabled={loading}><RefreshCw className="mr-2 size-4" />重试</Button></div> : items.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">还没有规则，使用右侧表单创建第一条规则。</p>
               ) : items.map((item) => (
                 <div key={item.id} className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center">
@@ -177,11 +197,11 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
                       <Badge variant="outline">{ruleLabel(item.rule_type)}</Badge>
                       <Badge variant={item.enabled ? "secondary" : "outline"}>{item.enabled ? "已启用" : "已停用"}</Badge>
                     </div>
-                    <p className="mt-1 text-xs text-muted-foreground">优先级：{item.priority} · 更新于 {new Date(item.updated_at).toLocaleString()}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">优先级：{item.priority} · 更新于 {formatDate(item.updated_at)}</p>
                   </div>
                   <div className="flex shrink-0 gap-2">
                     <Button size="sm" variant="outline" onClick={() => startEdit(item)}>编辑</Button>
-                    <Button size="sm" variant="ghost" onClick={() => void removeRule(item)}><Trash2 className="size-4" /></Button>
+                    <Button size="sm" variant="ghost" disabled={saving || deletingID !== ""} onClick={() => void removeRule(item)}><Trash2 className="size-4" /></Button>
                   </div>
                 </div>
               ))}
@@ -219,7 +239,7 @@ export default function GroupRulesPage({ groupID }: { groupID: string }) {
                 <p className="text-xs text-muted-foreground">填写规则内容并保存即可生效。</p>
               </div>
               <div className="flex gap-2">
-                <Button onClick={() => void submit()} disabled={saving || !name.trim()}><Save className="mr-2 size-4" />{saving ? "保存中..." : editing ? "保存修改" : <><Plus className="mr-2 size-4" />创建规则</>}</Button>
+                <Button onClick={() => void submit()} disabled={saving || deletingID !== "" || !name.trim()}><Save className="mr-2 size-4" />{saving ? "保存中..." : editing ? "保存修改" : <><Plus className="mr-2 size-4" />创建规则</>}</Button>
                 {editing && <Button variant="outline" onClick={resetForm}>取消编辑</Button>}
               </div>
             </CardContent>
