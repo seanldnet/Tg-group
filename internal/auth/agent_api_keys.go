@@ -155,7 +155,7 @@ func (s *Service) RotateAgentAPIKey(ctx context.Context,userID,tenantID,keyID st
 	item,err:=insertAgentAPIKey(ctx,tx,userID,tenantID,name,prefix,hash,scopes,&keyID)
 	if err!=nil{return CreatedAgentAPIKey{},err}
 	if err:=writeAgentAPIKeyAudit(ctx,tx,tenantID,userID,"agent_api_key.rotate",item.ID,prefix,scopes);err!=nil{return CreatedAgentAPIKey{},err}
-	if _,err:=tx.Exec(ctx,"INSERT INTO audit_logs(tenant_id,actor_user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,'agent_api_key.rotate_old','agent_api_key',$3,jsonb_build_object('replaced_by',$4,'prefix',$5))",tenantID,userID,keyID,item.ID,oldPrefix);err!=nil{return CreatedAgentAPIKey{},fmt.Errorf("write old key rotation audit: %w",err)}
+	if _,err:=tx.Exec(ctx,"INSERT INTO audit_logs(tenant_id,actor_user_id,action,resource_type,resource_id,metadata) VALUES($1,$2,'agent_api_key.rotate_old','agent_api_key',$3,jsonb_build_object('replaced_by',$4::text,'prefix',$5::text))",tenantID,userID,keyID,item.ID,oldPrefix);err!=nil{return CreatedAgentAPIKey{},fmt.Errorf("write old key rotation audit: %w",err)}
 	if err:=tx.Commit(ctx);err!=nil{return CreatedAgentAPIKey{},fmt.Errorf("commit rotate agent API key: %w",err)}
 	return CreatedAgentAPIKey{AgentAPIKey:item,Secret:secret},nil
 }
