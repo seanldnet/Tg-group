@@ -1581,3 +1581,14 @@
 - 不改变直属下级查询范围、分页参数、服务端租户隔离或接口契约。
 - 代码提交：`0d6c706ff12d9eeecccf7d0ed185b2f91646de82`；开发计划提交：`fe0202b92be6d0ce1fddf770782725f2bd8817d1`。
 - 验证：等待最新主分支 CI。
+
+
+## 2026-12-14：网站页面第一阶段审查、合并与镜像发布跟踪
+
+- 审查 PR #23（`feature/website-pages-phase1`），确认其页面边界：佣金、代理 API 密钥和定时任务页面只展示明确的待接入状态，不生成虚假资金数据、伪造 API 凭据或浏览器本地任务；Bot AI 总览仅读取配置状态、不显示 API Key；Bot 赞助商总览汇总真实 Bot 作用域配置。
+- 核对 PR #23 head `a9a19ae5c5a17f23fe8ec5e5c48c028677521d20` 的 CI：Frontend typecheck/build 与 Go test/vet 均 success；无未解决 review thread。PR 原为 draft，经审查后转为 ready 并以 squash 方式合并。
+- 合并提交：`7e08b5a36b7e6022f3ca0ce110e0761e2ec3a1e3`；PR #23 于 2026-12-14 08:30:04 UTC merged；main 已核实指向该 SHA。
+- 合并触发主分支 CI run `49244710695`，以及 Docker 发布 run `49244710628`。记录时 CI 仍在执行，Docker 工作流已开始 QEMU/Buildx 阶段；尚未取得两个镜像 Build and push 步骤最终成功证据，故本条不宣称新镜像已推送成功。
+- Docker 工作流目标平台为 `linux/amd64,linux/arm64`，目标包为 `ghcr.io/seanldnet/tg-group-api` 与 `ghcr.io/seanldnet/tg-group-web`，标签为 `latest` 和合并提交 SHA。
+- 后续验收必须以该合并 SHA 对应 CI 和 Docker run 的最终结果为准；只有 API/Web 两个 push 步骤均成功，才可将最新镜像状态改为成功。
+- 页面合并不代表佣金计算/结算、代理 API Key 生命周期与 scope 审计、定时任务持久化/worker/时区/重试已交付；这些保持待开发。
