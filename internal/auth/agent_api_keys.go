@@ -22,10 +22,7 @@ var (
 
 var allowedAgentAPIKeyScopes = map[string]struct{}{
 	"profile:read": {},
-	"customers:read": {},
 	"team:read": {},
-	"licenses:read": {},
-	"licenses:write": {},
 }
 
 type AgentAPIKey struct {
@@ -160,3 +157,69 @@ func (s *Service) RotateAgentAPIKey(ctx context.Context,userID,tenantID,keyID st
 	return CreatedAgentAPIKey{AgentAPIKey:item,Secret:secret},nil
 }
 
+
+
+var (
+	ErrAgentAPIKeyUnauthorized = errors.New("invalid or inactive agent API key")
+	ErrAgentAPIKeyScopeDenied = errors.New("agent API key scope denied")
+	ErrAgentAPIKeyRateLimited = errors.New("agent API key rate limited")
+)
+
+type AgentAPIPrincipal struct {
+	KeyID string
+	UserID string
+	TenantID string
+	Scopes []string
+}
+
+type AgentAPIKeyUsage struct {
+	ID int64 `json:"id"`
+	Method string `json:"method"`
+	Path string `json:"path"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// AuthenticateAgentAPIKey validates the one-time secret, agent/account state,
+// required scope, and a serialized per-key rate limit. Successful requests are
+// recorded without ever persisting the bearer secret.
+func (s *Service) AuthenticateAgentAPIKey(ctx context.Context, secret, requiredScope, method, path string) (AgentAPIPrincipal, error) {
+	secret = strings.TrimSpace(secret)
+	if len(secret) < 40 || !strings.HasPrefix(secret, "tgag_") { return AgentAPIPrincipal{}, ErrAgentAPIKeyUnauthorized }
+	prefix := secret[:13]
+	sum := sha256.Sum256([]byte(secret))
+	tx,err:=s.pool.BeginTx(ctx,pgx.TxOptions{})
+	if err!=nil{return AgentAPIPrincipal{},fmt.Errorf("begin agent API authentication: %w",err)}
+	defer tx.Rollback(ctx)
+	var principal AgentAPIPrincipal
+	err=tx.QueryRow(ctx,"SELECT k.id::text,k.user_id::text,k.tenant_id::text,k.scopes FROM agent_api_keys k JOIN agent_profiles p ON p.user_id=k.user_id JOIN users u ON u.id=k.user_id JOIN tenants t ON t.id=k.tenant_id WHERE k.key_prefix=$1 AND k.secret_hash=$2 AND k.status='active' AND (k.expires_at IS NULL OR k.expires_at>now()) AND p.status='active' AND u.status='active' AND t.status='active' FOR UPDATE OF k",prefix,sum[:]).
+		Scan(&principal.KeyID,&principal.UserID,&principal.TenantID,&principal.Scopes)
+	if err!=nil{
+		if errors.Is(err,pgx.ErrNoRows){return AgentAPIPrincipal{},ErrAgentAPIKeyUnauthorized}
+		return AgentAPIPrincipal{},fmt.Errorf("load agent API key principal: %w",err)
+	}
+	allowed:=false
+	for _,scope:=range principal.Scopes{if scope==requiredScope{allowed=true;break}}
+	if !allowed{return AgentAPIPrincipal{},ErrAgentAPIKeyScopeDenied}
+	var recent int
+	if err:=tx.QueryRow(ctx,"SELECT count(*) FROM agent_api_key_usage_logs WHERE api_key_id=$1 AND created_at>now()-interval '1 minute'",principal.KeyID).Scan(&recent);err!=nil{return AgentAPIPrincipal{},fmt.Errorf("count recent agent API requests: %w",err)}
+	if recent>=60{return AgentAPIPrincipal{},ErrAgentAPIKeyRateLimited}
+	if len(method)>12{method=method[:12]}
+	if len(path)>240{path=path[:240]}
+	if _,err:=tx.Exec(ctx,"UPDATE agent_api_keys SET last_used_at=now() WHERE id=$1",principal.KeyID);err!=nil{return AgentAPIPrincipal{},fmt.Errorf("update agent API key last use: %w",err)}
+	if _,err:=tx.Exec(ctx,"INSERT INTO agent_api_key_usage_logs(tenant_id,api_key_id,method,path) VALUES($1,$2,$3,$4)",principal.TenantID,principal.KeyID,strings.ToUpper(method),path);err!=nil{return AgentAPIPrincipal{},fmt.Errorf("record agent API key usage: %w",err)}
+	if err:=tx.Commit(ctx);err!=nil{return AgentAPIPrincipal{},fmt.Errorf("commit agent API key authentication: %w",err)}
+	return principal,nil
+}
+
+func (s *Service) ListAgentAPIKeyUsage(ctx context.Context,userID,keyID string,limit,offset int)([]AgentAPIKeyUsage,int64,error){
+	if limit<1||limit>100{limit=20};if offset<0{offset=0}
+	var total int64
+	if err:=s.pool.QueryRow(ctx,"SELECT count(*) FROM agent_api_key_usage_logs l JOIN agent_api_keys k ON k.id=l.api_key_id WHERE k.user_id=$1 AND k.id=$2",userID,keyID).Scan(&total);err!=nil{return nil,0,fmt.Errorf("count agent API key usage: %w",err)}
+	rows,err:=s.pool.Query(ctx,"SELECT l.id,l.method,l.path,l.created_at FROM agent_api_key_usage_logs l JOIN agent_api_keys k ON k.id=l.api_key_id WHERE k.user_id=$1 AND k.id=$2 ORDER BY l.created_at DESC,l.id DESC LIMIT $3 OFFSET $4",userID,keyID,limit,offset)
+	if err!=nil{return nil,0,fmt.Errorf("list agent API key usage: %w",err)}
+	defer rows.Close()
+	items:=make([]AgentAPIKeyUsage,0)
+	for rows.Next(){var item AgentAPIKeyUsage;if err:=rows.Scan(&item.ID,&item.Method,&item.Path,&item.CreatedAt);err!=nil{return nil,0,fmt.Errorf("scan agent API key usage: %w",err)};items=append(items,item)}
+	if err:=rows.Err();err!=nil{return nil,0,fmt.Errorf("iterate agent API key usage: %w",err)}
+	return items,total,nil
+}

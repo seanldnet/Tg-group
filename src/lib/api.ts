@@ -361,6 +361,21 @@ export type AgentAPIKey = {
 
 export type CreatedAgentAPIKey = AgentAPIKey & { secret: string }
 
+export type AgentAPIKeyUsage = {
+  id: number
+  method: string
+  path: string
+  created_at: string
+}
+
+export function listAgentAPIKeyUsage(keyID: string, limit = 20, offset = 0) {
+  const params = new URLSearchParams({ limit: String(limit), offset: String(offset) })
+  return request<{ items: AgentAPIKeyUsage[]; total: number; limit: number; offset: number }>(
+    `/api/v1/account/agent/api-keys/${encodeURIComponent(keyID)}/usage?${params.toString()}`,
+    { headers: authenticatedHeaders() },
+  )
+}
+
 export function listAgentAPIKeys() {
   return request<{ items: AgentAPIKey[] }>("/api/v1/account/agent/api-keys", {
     headers: authenticatedHeaders(),

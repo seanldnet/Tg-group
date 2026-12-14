@@ -101,7 +101,7 @@
 - [x] Bot 列表和群组列表刷新增加请求序号保护，避免连续刷新时旧响应覆盖新列表或提前结束新请求的加载状态。
 - [x] 账号关联与安全中心的异步读取增加请求序号保护，覆盖解绑、刷新及安全子页面切换场景。
 - [x] 群消息日志、群规执行记录、群成员名单、群成员目录、群组自动问答与 Bot 赞助商发送历史页面增加请求序号保护，避免刷新/翻页/切换群组期间旧响应覆盖最新页面状态。
-- [ ] 继续完善剩余页面的真实数据、筛选/分页和错误态；佣金规则/明细/结算仍需业务规则确认；代理 API 密钥生命周期第一阶段已在分支实现，后续补齐外部调用端点、scope enforcement、调用日志和端到端测试。
+- [ ] 继续完善剩余页面的真实数据、筛选/分页和错误态；佣金规则/明细/结算仍需业务规则确认；代理 API 密钥生命周期第一阶段已合并；外部 Bearer 认证、profile/team scope enforcement、60 次/分钟限流与调用记录已在 PR #25 开发，等待 CI 与合并。
 
 ## 机器人功能归属与工作区架构（2026-11-30 最新要求）
 
@@ -163,6 +163,16 @@
 - [x] 工作流明确构建 linux/amd64,linux/arm64，并推送 ghcr.io/seanldnet/tg-group-api、ghcr.io/seanldnet/tg-group-web 的 latest 与提交 SHA 标签。
 - [x] 本轮确认新镜像对应合并提交 7e08b5a36b7e6022f3ca0ce110e0761e2ec3a1e3；文档提交只修改 Markdown，不改变已构建的网站代码镜像内容。
 - [ ] 镜像推送成功不等于生产服务器已拉取/部署；部署后 Telegram 与支付沙箱等验收仍按原计划执行。
+
+
+## 2026-12-14：代理外部 API 第二阶段（PR #25 开发中）
+
+- [x] 外部 Bearer API Key 认证：仅接受有效密钥，校验代理档案、用户与租户状态及过期时间。
+- [x] scope enforcement：当前只签发并开放 profile:read 与 team:read；客户/授权 scope 未实现前不再签发。
+- [x] 外部端点：GET /api/external/v1/agent/profile、GET /api/external/v1/agent/team；团队查询沿用直属下级数据边界。
+- [x] 每把密钥每分钟最多 60 次成功认证请求；成功认证更新 last_used_at，并记录 method/path/time。
+- [x] 登录控制台可查看当前用户自己密钥的调用记录；新增 migration 000029_agent_api_key_usage 并同步根 migrations。
+- [ ] PR #25 的 Go/PostgreSQL 集成测试、前端构建、go vet、代码审查和生产环境验收待完成。
 
 ## 历史开发计划记录（保留追溯）
 

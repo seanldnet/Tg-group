@@ -46,17 +46,27 @@ func TestAgentAPIKeyLifecyclePostgres(t *testing.T) {
 	created,err:=service.CreateAgentAPIKey(ctx,user.User.ID,user.User.TenantID,"integration key",[]string{"profile:read","team:read"})
 	if err!=nil{t.Fatalf("create API key: %v",err)}
 	if created.Secret==""||created.Prefix==""||created.ID==""{t.Fatalf("incomplete create response: %+v",created)}
+	principal,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"profile:read","GET","/api/external/v1/agent/profile")
+	if err!=nil||principal.UserID!=user.User.ID||principal.KeyID!=created.ID{t.Fatalf("authenticate API key principal = %+v, err=%v",principal,err)}
+	if _,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"licenses:read","GET","/api/external/v1/agent/licenses");!errors.Is(err,ErrAgentAPIKeyScopeDenied){t.Fatalf("unauthorized scope error = %v",err)}
+	usage,total,err:=service.ListAgentAPIKeyUsage(ctx,user.User.ID,created.ID,20,0)
+	if err!=nil||total!=1||len(usage)!=1||usage[0].Path!="/api/external/v1/agent/profile"{t.Fatalf("API key usage = %+v total=%d err=%v",usage,total,err)}
+	for i:=0;i<59;i++{if _,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"profile:read","GET","/api/external/v1/agent/profile");err!=nil{t.Fatalf("authenticate request %d within rate limit: %v",i+2,err)}}
+	if _,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"profile:read","GET","/api/external/v1/agent/profile");!errors.Is(err,ErrAgentAPIKeyRateLimited){t.Fatalf("request beyond rate limit error = %v",err)}
 	items,err:=service.ListAgentAPIKeys(ctx,user.User.ID)
 	if err!=nil||len(items)!=1||items[0].ID!=created.ID{t.Fatalf("list keys = %+v, err=%v",items,err)}
 	rotated,err:=service.RotateAgentAPIKey(ctx,user.User.ID,user.User.TenantID,created.ID)
 	if err!=nil{t.Fatalf("rotate API key: %v",err)}
 	if rotated.Secret==created.Secret||rotated.ID==created.ID{t.Fatal("rotation must create a new secret and key ID")}
+	if _,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"profile:read","GET","/api/external/v1/agent/profile");!errors.Is(err,ErrAgentAPIKeyUnauthorized){t.Fatalf("old key after rotation error = %v",err)}
+	if _,err:=service.AuthenticateAgentAPIKey(ctx,rotated.Secret,"team:read","GET","/api/external/v1/agent/team");err!=nil{t.Fatalf("authenticate rotated API key: %v",err)}
 	items,err=service.ListAgentAPIKeys(ctx,user.User.ID)
 	if err!=nil{t.Fatalf("list rotated keys: %v",err)}
 	statuses:=map[string]string{}
 	for _,item:=range items{statuses[item.ID]=item.Status}
 	if statuses[created.ID]!="revoked"||statuses[rotated.ID]!="active"{t.Fatalf("unexpected rotation statuses: %+v",statuses)}
 	if err:=service.RevokeAgentAPIKey(ctx,user.User.ID,user.User.TenantID,rotated.ID);err!=nil{t.Fatalf("revoke rotated key: %v",err)}
+	if _,err:=service.AuthenticateAgentAPIKey(ctx,rotated.Secret,"team:read","GET","/api/external/v1/agent/team");!errors.Is(err,ErrAgentAPIKeyUnauthorized){t.Fatalf("revoked key authentication error = %v",err)}
 	if err:=service.RevokeAgentAPIKey(ctx,user.User.ID,user.User.TenantID,rotated.ID);!errors.Is(err,ErrAgentAPIKeyNotFound){t.Fatalf("revoke already revoked key error = %v",err)}
 	otherEmail:=fmt.Sprintf("agent-key-other-%d@example.test",time.Now().UnixNano())
 	other,err:=service.Register(ctx,otherEmail,"correct-horse-battery","Other User","","")
