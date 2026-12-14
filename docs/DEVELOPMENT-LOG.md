@@ -1621,3 +1621,11 @@
 - PR #25 CI run 49251475018 全部通过（Go/PostgreSQL 集成测试、go vet、前端构建）；PR #25 squash merge commit：35192c6a468283a6f8b12fc060868df5cb863dbd。
 - 合并后 main CI run 49251710421 success；Docker run 49251710473 success，API 与 Web 的 Build and push 步骤均成功，目标平台 linux/amd64 与 linux/arm64，标签 latest 与 commit SHA。
 - 镜像对应提交 35192c6a468283a6f8b12fc060868df5cb863dbd；生产服务器拉取/部署及目标 PostgreSQL 迁移 000028/000029 的生产验收仍待执行。
+
+
+## 2026-12-14：Bot 定时任务第一阶段开发
+
+- 新分支 feature/bot-scheduled-tasks：新增 migration 000030_bot_scheduled_tasks、bots 服务层、Poller 调度执行器、HTTP/API 客户端、Bot 工作区定时任务页面及 scheduled task 文档。
+- 当前支持 Bot/群组隔离的公告、提醒、文本消息；单次、每日、每周计划；IANA 时区；执行历史；暂停/恢复/删除；审计记录。
+- Worker 使用 PostgreSQL SKIP LOCKED 与五分钟租约，最多三次发送尝试；发送结果未知时记录 unknown 且不自动重发。
+- 代码和测试已提交分支，PR #26 CI 尚未完成；不提前标记通过。媒体、自动清理、规则动作和完整编辑/手动重放仍未实现。
