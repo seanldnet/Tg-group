@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"time"
 
@@ -85,7 +86,7 @@ func (p *Poller) finishScheduledTaskSuccess(ctx context.Context,item dueSchedule
 }
 
 func (p *Poller) finishScheduledTaskFailure(ctx context.Context,item dueScheduledTask,scheduledFor time.Time,attempt int,runID int64,taskErr error){
-	message:=taskErr.Error();if len(message)>500{message=message[:500]}
+	message:=taskErr.Error();if runes:=[]rune(message);len(runes)>500{message=string(runes[:500])}
 	tx,err:=p.pool.Begin(ctx);if err!=nil{p.logger.Error("begin scheduled task failure commit","task_id",item.id,"error",err);return}
 	defer tx.Rollback(ctx)
 	if _,err:=tx.Exec(ctx,"UPDATE telegram_bot_scheduled_task_runs SET status='failed',error_message=$2,completed_at=now() WHERE id=$1 AND status='sending'",runID,message);err!=nil{p.logger.Error("record scheduled task failure","task_id",item.id,"error",err);return}
@@ -123,6 +124,8 @@ func (p *Poller) markScheduledTaskUnknown(ctx context.Context,item dueScheduledT
 }
 
 func int16sToInts(values []int16)[]int{result:=make([]int,len(values));for i,value:=range values{result[i]=int(value)};return result}
+
+func sanitizeScheduledTaskError(err error,token string)error{if err==nil{return nil};message:=strings.ReplaceAll(err.Error(),token,"[redacted]");message=strings.ReplaceAll(message,url.PathEscape(token),"[redacted]");return errors.New(message)}
 
 var _ = fmt.Sprintf
 var _ = strings.TrimSpace
