@@ -51,6 +51,8 @@ func TestAgentAPIKeyLifecyclePostgres(t *testing.T) {
 	if _,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"licenses:read","GET","/api/external/v1/agent/licenses");!errors.Is(err,ErrAgentAPIKeyScopeDenied){t.Fatalf("unauthorized scope error = %v",err)}
 	usage,total,err:=service.ListAgentAPIKeyUsage(ctx,user.User.ID,created.ID,20,0)
 	if err!=nil||total!=1||len(usage)!=1||usage[0].Path!="/api/external/v1/agent/profile"{t.Fatalf("API key usage = %+v total=%d err=%v",usage,total,err)}
+	for i:=0;i<59;i++{if _,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"profile:read","GET","/api/external/v1/agent/profile");err!=nil{t.Fatalf("authenticate request %d within rate limit: %v",i+2,err)}}
+	if _,err:=service.AuthenticateAgentAPIKey(ctx,created.Secret,"profile:read","GET","/api/external/v1/agent/profile");!errors.Is(err,ErrAgentAPIKeyRateLimited){t.Fatalf("request beyond rate limit error = %v",err)}
 	items,err:=service.ListAgentAPIKeys(ctx,user.User.ID)
 	if err!=nil||len(items)!=1||items[0].ID!=created.ID{t.Fatalf("list keys = %+v, err=%v",items,err)}
 	rotated,err:=service.RotateAgentAPIKey(ctx,user.User.ID,user.User.TenantID,created.ID)
